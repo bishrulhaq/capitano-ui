@@ -1,0 +1,137 @@
+{
+  "name": "capitano-ui",
+  "version": "0.1.0-beta.1",
+  "description": "Animated, themeable React components with charts, icons and a theme system. Tokens, layout and canvas pieces also work with Vue, Svelte and plain HTML.",
+  "keywords": [
+    "react",
+    "react-components",
+    "ui",
+    "components",
+    "animation",
+    "typescript",
+    "theme",
+    "design-system",
+    "charts",
+    "icons",
+    "vue",
+    "svelte"
+  ],
+  "author": "Bishrul Haq",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./styles.css": "./styles.css",
+    "./theme.css": "./theme.css",
+    "./tailwind": "./tailwind.js",
+    "./tailwind.css": "./tailwind.css",
+    "./element": {
+      "types": "./element.d.ts",
+      "import": "./element.js"
+    },
+    "./vue": {
+      "types": "./vue.d.ts",
+      "import": "./vue.js"
+    },
+    "./svelte": {
+      "types": "./svelte.d.ts",
+      "import": "./svelte.js"
+    },
+    "./core": {
+      "types": "./core.d.ts",
+      "import": "./core.js"
+    },
+    "./css/*": "./css/*"
+  },
+  "files": [
+    "THIRD-PARTY-NOTICES.txt",
+    "index.js",
+    "index.d.ts",
+    "styles.css",
+    "cli.mjs",
+    "registry.json",
+    "icons.js",
+    "icons.d.ts",
+    "motion.js",
+    "motion.d.ts",
+    "glyphs.js",
+    "glyphs.d.ts",
+    "glyphs-extra.js",
+    "glyphs-extra.d.ts",
+    "cap-icon.js",
+    "cap-icon.d.ts",
+    "panel.js",
+    "panel.d.ts",
+    "chat.js",
+    "chat.d.ts",
+    "app.js",
+    "app.d.ts",
+    "landing.js",
+    "landing.d.ts",
+    "charts.js",
+    "charts.d.ts",
+    "showpiece.js",
+    "showpiece.d.ts",
+    "canvas.js",
+    "canvas.d.ts",
+    "basics.js",
+    "basics.d.ts",
+    "layout.js",
+    "layout.d.ts",
+    "theme.js",
+    "theme.d.ts",
+    "tokens.js",
+    "tokens.d.ts",
+    "theme.css",
+    "tailwind.js",
+    "tailwind.css",
+    "element.js",
+    "element.d.ts",
+    "vue.js",
+    "vue.d.ts",
+    "svelte.js",
+    "svelte.d.ts",
+    "theme-react.js",
+    "theme-react.d.ts",
+    "core.js",
+    "core.d.ts",
+    "layout-core.js",
+    "layout-core.d.ts",
+    "dots-core.js",
+    "dots-core.d.ts",
+    "dots-dom.js",
+    "dots-dom.d.ts",
+    "mate.js",
+    "mate.d.ts",
+    "mate-core.js",
+    "mate-core.d.ts",
+    "mate-dom.js",
+    "mate-dom.d.ts",
+    "css"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "peerDependencies": {
+    "react": ">=18",
+    "vue": ">=3.3"
+  },
+  "bin": {
+    "capitano-ui": "cli.mjs"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  }
+}

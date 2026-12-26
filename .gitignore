@@ -1,0 +1,11 @@
+node_modules/
+*.tgz
+.DS_Store
+._*
+# Built output. Only the hand-written package files are kept.
+package/*
+!package/package.json
+!package/cli.mjs
+!package/README.md
+!package/LICENSE
+!package/THIRD-PARTY-NOTICES.txt

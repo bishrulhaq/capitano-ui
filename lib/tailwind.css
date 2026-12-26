@@ -1,0 +1,27 @@
+/* Tailwind v4. Import after tailwindcss:
+     @import "tailwindcss";
+     @import "capitano-ui/tailwind.css";
+   Gives bg-cap-surface, text-cap-muted, bg-cap-accent/20, rounded-cap,
+   shadow-cap, font-cap and the cap-light, cap-dark and cap-glass variants. */
+@theme inline {
+  --color-cap-bg: var(--cap-bg);
+  --color-cap-surface: var(--cap-surface);
+  --color-cap-fg: var(--cap-fg);
+  --color-cap-muted: var(--cap-muted);
+  --color-cap-line: var(--cap-line);
+  --color-cap-soft: var(--cap-soft);
+  --color-cap-accent: var(--cap-accent);
+  --color-cap-on-accent: var(--cap-on-accent);
+  --radius-cap-sm: calc(8px * var(--cap-radius-scale, 1));
+  --radius-cap: calc(14px * var(--cap-radius-scale, 1));
+  --radius-cap-lg: calc(24px * var(--cap-radius-scale, 1));
+  --shadow-cap: var(--cap-shadow);
+  --font-cap: var(--cap-font, inherit);
+}
+@custom-variant cap-dark (&:where([data-cap-mode="dark"], [data-cap-mode="dark"] *));
+@custom-variant cap-light (&:where([data-cap-mode="light"], [data-cap-mode="light"] *));
+@custom-variant cap-plain (&:where([data-cap-material="plain"], [data-cap-material="plain"] *));
+@custom-variant cap-glass (&:where([data-cap-material="glass"], [data-cap-material="glass"] *));
+@custom-variant cap-frosted (&:where([data-cap-material="frosted"], [data-cap-material="frosted"] *));
+@custom-variant cap-solid (&:where([data-cap-material="solid"], [data-cap-material="solid"] *));
+@custom-variant cap-soft (&:where([data-cap-material="soft"], [data-cap-material="soft"] *));

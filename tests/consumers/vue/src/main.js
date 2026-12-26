@@ -1,0 +1,10 @@
+import { createApp } from "vue";
+import "capitano-ui/theme.css";
+import "capitano-ui/styles.css";
+import CapitanoTheme, { CapitanoLayout } from "capitano-ui/vue";
+import App from "./App.vue";
+window.addEventListener("error", (e) => (window.__err = String(e.message)));
+const app = createApp(App);
+app.config.errorHandler = (e) => (window.__err = String(e.message));
+app.config.warnHandler = (m) => (window.__warn = (window.__warn || "") + m);
+app.use(CapitanoTheme).use(CapitanoLayout).mount("#app");

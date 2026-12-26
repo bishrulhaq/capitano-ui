@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@import "capitano-ui/theme.css";
+@import "capitano-ui/tailwind.css";
+@source "./index.html";
