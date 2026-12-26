@@ -73,28 +73,36 @@ export function LiquidToast({
 }) {
   const [run, setRun] = useState(0);
   return (
-    <button
-      type="button"
-      title="Replay"
-      {...panelProps(
-        "cu-toast",
-        panel,
-        { "--toast": tint } as CSSProperties,
-        "pop",
-      )}
-      onClick={() => setRun(run + 1)}
-    >
-      <span className="cu-toast-in" key={run}>
-        <span className="cu-toast-badge" aria-hidden="true">
-          {fxCheck}
+    <>
+      <button
+        type="button"
+        title="Replay"
+        {...panelProps(
+          "cu-toast",
+          panel,
+          { "--toast": tint } as CSSProperties,
+          "pop",
+        )}
+        onClick={() => setRun(run + 1)}
+      >
+        <span className="cu-toast-in" key={run}>
+          <span className="cu-toast-badge" aria-hidden="true">
+            {fxCheck}
+          </span>
+          <span className="cu-toast-text">
+            <strong>{title}</strong>
+            <small>{detail}</small>
+          </span>
+          <i className="cu-toast-melt" aria-hidden="true" />
         </span>
-        <span className="cu-toast-text" role="status">
-          <strong>{title}</strong>
-          <small>{detail}</small>
+      </button>
+      {/* A status inside a button is not read out, so it sits next to it. */}
+      <span className="cu-said" role="status">
+        <span key={run}>
+          {title} {detail}
         </span>
-        <i className="cu-toast-melt" aria-hidden="true" />
       </span>
-    </button>
+    </>
   );
 }
 
@@ -121,6 +129,7 @@ export function VoiceDots({
   onAdd?: () => void;
 }) {
   const [on, setOn] = useState(listening);
+  useEffect(() => setOn(listening), [listening]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const meter = useRef<CanvasHandle | null>(null);
   // The drawing lives in the shared canvas core, so Vue and Svelte run the

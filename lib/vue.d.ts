@@ -83,7 +83,17 @@ export declare const CapitanoCharts: Plugin;
 /** Registers every canvas component: app.use(CapitanoCanvas). */
 export declare const CapitanoCanvas: Plugin;
 type Space = "none" | "xs" | "s" | "m" | "l" | "xl" | "2xl";
-type LayoutCommon = { as?: string; label?: string };
+type LayoutMotion = {
+  /** Entrance preset, or full entrance options. */
+  enter?:
+    | import("./parts/types.js").EnterPreset
+    | import("./parts/types.js").EnterOptions;
+  /** Animation rate. 2 is twice as fast. */
+  speed?: number;
+  material?: Material;
+  colorMode?: Mode;
+};
+type LayoutCommon = LayoutMotion & { as?: string; label?: string };
 type Align = "start" | "center" | "end" | "stretch";
 export declare const Stack: DefineComponent<
   LayoutCommon & {
@@ -125,17 +135,18 @@ export declare const Box: DefineComponent<
     center?: boolean;
   }
 >;
-export declare const Text: DefineComponent<{
-  as?: string;
-  size?: "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl";
-  weight?: "regular" | "medium" | "bold";
-  tone?: "fg" | "muted" | "accent";
-  align?: "start" | "center" | "end";
-  clamp?: number;
-  wrap?: "balance" | "pretty" | "nowrap";
-}>;
-export declare const Divider: DefineComponent<object>;
-export declare const Spacer: DefineComponent<{ size?: Space }>;
+export declare const Text: DefineComponent<
+  LayoutCommon & {
+    size?: "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl";
+    weight?: "regular" | "medium" | "bold";
+    tone?: "fg" | "muted" | "accent";
+    align?: "start" | "center" | "end";
+    clamp?: number;
+    wrap?: "balance" | "pretty" | "nowrap";
+  }
+>;
+export declare const Divider: DefineComponent<LayoutMotion>;
+export declare const Spacer: DefineComponent<LayoutMotion & { size?: Space }>;
 /** Registers CapStack, CapGrid, CapSplit, CapBox, CapText, CapDivider and CapSpacer. */
 export declare const CapitanoLayout: Plugin;
 export default CapitanoTheme;

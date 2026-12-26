@@ -15,6 +15,7 @@ import { renderToString } from "react-dom/server";
 import { chromium, firefox, webkit } from "playwright";
 import { createServer } from "vite";
 import * as UI from "./package/index.js";
+import { checkBehaviour } from "./tests/behaviour.mjs";
 import { fixtures } from "./tests/fixtures.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -137,6 +138,8 @@ const behave = async () => {
   page.capMode = "light";
   view = window.capMount("ThemeSwitcher");
   view.render({});
+  await until(() => view.box.querySelector("[aria-pressed=true]"));
+  view.box.querySelector("[aria-pressed=false]").click();
   await until(() => page.capMaterial);
   view.remove();
   await wait(60);
@@ -262,6 +265,7 @@ try {
       assert.deepEqual(problems, [], name + " hydrates in " + engine);
     }
     allTrue(await page.evaluate(behave), engine);
+    await checkBehaviour(page, engine);
     await page.emulateMedia({ reducedMotion: "reduce" });
     allTrue(await page.evaluate(behaveQuiet), engine + ", reduced motion");
     await page.emulateMedia({ reducedMotion: null });

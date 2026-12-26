@@ -9,6 +9,19 @@ for (const name of names)
   assert.equal(typeof (await draw(name, { name: "network" })), "string", name);
 const html = await page();
 assert.match(html, /cap-stack/);
+// The theme is in the markup, so the page has its colors before any script.
+const { createTheme } = await import("capitano-ui/core");
+const themed = await draw("Theme", {
+  theme: createTheme({ accent: "#ff6a2b", name: "brand", material: "glass" }),
+  mode: "light",
+});
+for (const part of [
+  /data-cap-theme="brand"/,
+  /data-cap-mode="light"/,
+  /data-cap-material="glass"/,
+  /--cap-accent:/,
+])
+  assert.match(themed, part);
 const shell = readFileSync("dist/index.html", "utf8");
 writeFileSync(
   "dist/served.html",

@@ -25,6 +25,13 @@ export function defineCapitanoElements(tag = "cap-theme") {
       return this.#theme;
     }
     connectedCallback() {
+      // A theme that was set before this class took over the element is a plain
+      // property of it, and hides the setter above.
+      if (Object.prototype.hasOwnProperty.call(this, "theme")) {
+        const early = this.theme;
+        delete (this as { theme?: Theme }).theme;
+        this.theme = early;
+      }
       if (!this.style.display) this.style.display = "contents";
       this.#apply();
     }

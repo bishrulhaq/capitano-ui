@@ -105,7 +105,8 @@ export function mountInk(
     };
     draw(performance.now());
   }
-  const observer = new IntersectionObserver(([entry]) => {
+  const observer = new IntersectionObserver((entries) => {
+    const entry = entries[entries.length - 1];
     visible = entry.isIntersecting;
     start();
   });
@@ -233,7 +234,8 @@ export function mountField(
     draw(performance.now());
   }
   size();
-  const observer = new IntersectionObserver(([entry]) => {
+  const observer = new IntersectionObserver((entries) => {
+    const entry = entries[entries.length - 1];
     visible = entry.isIntersecting;
     restart();
   });
@@ -292,6 +294,7 @@ export function mountVoice(
   let o = options ?? {},
     raf = 0,
     amp = 0,
+    visible = false,
     w = 0,
     h = 0;
   const on = () => o.listening !== false;
@@ -336,13 +339,13 @@ export function mountVoice(
       : 0;
     amp += (goal - amp) * 0.08;
     draw(t);
-    if (on() || amp > 0.01) raf = requestAnimationFrame(frame);
+    if (visible && (on() || amp > 0.01)) raf = requestAnimationFrame(frame);
   };
   const start = () => {
     if (still) {
       amp = on() ? 0.45 : 0;
       draw(1);
-    } else if (!raf) raf = requestAnimationFrame(frame);
+    } else if (!raf && visible) raf = requestAnimationFrame(frame);
   };
   size();
   const watch =
@@ -353,6 +356,13 @@ export function mountVoice(
           if (!raf) draw(still ? 1 : 0);
         });
   watch?.observe(canvas);
+  // Off the screen it stands still.
+  const seen = new IntersectionObserver((entries) => {
+    const entry = entries[entries.length - 1];
+    visible = entry.isIntersecting;
+    start();
+  });
+  seen.observe(canvas);
   start();
   return {
     update(next) {
@@ -362,6 +372,7 @@ export function mountVoice(
     destroy() {
       cancelAnimationFrame(raf);
       watch?.disconnect();
+      seen.disconnect();
     },
   };
 }

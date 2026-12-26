@@ -408,14 +408,30 @@ export function ToolCall({
   );
   const [holding, setHolding] = useState(false);
   const speed = panel.speed || 1;
-  function approve() {
+  const head = useRef<HTMLDivElement>(null);
+  // The button that was pressed goes away, so the focus moves to the line that
+  // says what happened. Only when it was in here to begin with.
+  function go(next: typeof state) {
+    if (head.current?.parentElement?.contains(document.activeElement))
+      head.current.focus();
     setHolding(false);
-    setState("running");
+    setState(next);
+  }
+  function approve() {
+    go("running");
     onApprove?.();
   }
+  // The newest one, also when onApprove changes during the hold.
+  const approved = useRef(approve);
+  useEffect(() => {
+    approved.current = approve;
+  });
   useEffect(() => {
     if (!holding) return;
-    const timer = setTimeout(approve, (holdTime * 1000) / speed);
+    const timer = setTimeout(
+      () => approved.current(),
+      (holdTime * 1000) / speed,
+    );
     return () => clearTimeout(timer);
   }, [holding]);
   useEffect(() => {
@@ -432,7 +448,7 @@ export function ToolCall({
   const hold = confirm === "hold";
   return (
     <div {...panelProps("cu-tool", panel, undefined, "pop")} data-state={state}>
-      <div className="cu-tool-head">
+      <div className="cu-tool-head" ref={head} tabIndex={-1}>
         <Terminal size={15} />
         <code>{name}</code>
         <span role="status">{labels[state]}</span>
@@ -450,7 +466,7 @@ export function ToolCall({
           <button
             type="button"
             onClick={() => {
-              setState("denied");
+              go("denied");
               onDeny?.();
             }}
           >
@@ -485,7 +501,7 @@ export function ToolCall({
             <>
               {state === "done" ? <Check size={15} /> : <X size={15} />}
               <span>{state === "done" ? result : "The tool did not run"}</span>
-              <button type="button" onClick={() => setState("waiting")}>
+              <button type="button" onClick={() => go("waiting")}>
                 Reset
               </button>
             </>

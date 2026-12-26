@@ -104,14 +104,43 @@ export type CommonProps = {
 // markup as it is, so "red;background:url(...)" would add a declaration.
 /** What a single CSS value must not contain. */
 export const unsafeCss =
-  /[;{}<>\\\n\r@]|\/\*|\*\/|url\s*\(|image-set\s*\(|expression\s*\(|javascript:|var\s*\(\s*--(?!cap-|cu-)/i;
+  /[;{}<>\\\n\r@]|\/\*|\*\/|url\s*\(|image-set\s*\(|\b(?:src|image)\s*\(|expression\s*\(|javascript:|var\s*\(\s*--(?!cap-|cu-)/i;
 
-/** The value, or undefined when it is not safe to put in a style. */
+/** Whether every bracket and quote is closed. An open one swallows what follows. */
+function isClosed(value: string) {
+  let depth = 0;
+  let quote = "";
+  for (const c of value) {
+    if (quote) {
+      if (c === quote) quote = "";
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === "(" || c === "[") depth++;
+    else if ((c === ")" || c === "]") && --depth < 0) return false;
+  }
+  return !depth && !quote;
+}
+
+/** Whether text can stand as one CSS value without adding or loading anything. */
+export const isSafeCss = (value: string) =>
+  value.length <= 300 && !unsafeCss.test(value) && isClosed(value);
+
+/**
+ * The value, or undefined when it is not safe to put in a style. Only text and
+ * numbers get through: data from a server can hold a list or an object, and
+ * React would write that into the markup as text without another look.
+ */
 export function cleanValue<T>(value: T): T | undefined {
-  return typeof value === "string" &&
-    (value.length > 300 || unsafeCss.test(value))
-    ? undefined
-    : value;
+  if (typeof value === "string") return isSafeCss(value) ? value : undefined;
+  return typeof value === "number" && Number.isFinite(value)
+    ? value
+    : undefined;
+}
+
+/** A color for an SVG attribute. A gradient has to be one of the same page. */
+export function cleanPaint(value: string | undefined): string | undefined {
+  return typeof value === "string" && /^url\(#[\w:-]+\)$/.test(value)
+    ? value
+    : cleanValue(value);
 }
 
 /** A style object without its unsafe entries. */

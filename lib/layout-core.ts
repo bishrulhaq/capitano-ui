@@ -50,6 +50,7 @@ const layTextTags = [
   "em",
   "small",
 ];
+const layMaterials = ["plain", "glass", "frosted", "solid", "soft"];
 const layAligns = ["start", "center", "end", "stretch", "baseline"];
 const layJustifies = ["start", "center", "end", "between"];
 const layOne = (value: unknown, list: string[]) =>
@@ -132,6 +133,7 @@ export function layoutParts(
         "data-cap-pad": pad,
         "data-cap-radius": layOne(o.radius, ["none", "s", "m", "l", "full"]),
         "data-cap-center": layFlag(o.center),
+        "data-cap-material": layOne(o.material, layMaterials),
       },
       vars: {
         "--cap-width": layPx(o.width, 0, 4000),

@@ -4,11 +4,11 @@ Capitano UI colors, corner radius, fonts, motion speed and surface material all 
 
 There are three independent layers:
 
-| Layer | What it controls | Examples |
-|---|---|---|
-| **Theme** | color palette, corner radius, font, motion speed | `midnight`, `paper`, `createTheme({ accent: "#ff6a2b" })` |
-| **Mode** | the dark or light version of a theme | `dark`, `light` |
-| **Material** | how a surface is painted | `plain`, `glass`, `frosted`, `solid`, `soft` |
+| Layer        | What it controls                                 | Examples                                                  |
+| ------------ | ------------------------------------------------ | --------------------------------------------------------- |
+| **Theme**    | color palette, corner radius, font, motion speed | `midnight`, `paper`, `createTheme({ accent: "#ff6a2b" })` |
+| **Mode**     | the dark or light version of a theme             | `dark`, `light`                                           |
+| **Material** | how a surface is painted                         | `plain`, `glass`, `frosted`, `solid`, `soft`              |
 
 Any theme works with any mode and any material, so the 5 built-in themes × 2 modes × 5 materials give 50 looks from the same components.
 
@@ -23,7 +23,11 @@ import "capitano-ui/styles.css";
 Switch the whole page with attributes on `<html>`:
 
 ```html
-<html data-cap-theme="midnight" data-cap-mode="dark" data-cap-material="glass">
+<html
+  data-cap-theme="midnight"
+  data-cap-mode="dark"
+  data-cap-material="glass"
+></html>
 ```
 
 Or do it from code:
@@ -41,7 +45,7 @@ import { Theme } from "capitano-ui";
 
 <Theme theme="paper" mode="light" material="solid">
   <Modal />
-</Theme>
+</Theme>;
 ```
 
 Attributes can sit on any element. Everything inside follows. Put `data-cap-theme` and `data-cap-mode` on the **same** element, because a theme is defined per mode.
@@ -59,15 +63,15 @@ applyTheme(brand, { mode: "dark" });
 
 Options:
 
-| Option | Meaning |
-|---|---|
-| `accent` | Brand color as hex (`#rgb`, `#rrggbb`). Required. |
-| `name` | Name used in `data-cap-theme`. Default `custom`. |
-| `tint` | 0 keeps the grays neutral, 1 tints them strongly. Default `0.5`. |
-| `radius` | `"sharp"`, `"default"`, `"soft"` or a number that scales every radius. |
-| `material` | Material this theme starts with. |
-| `font` | Font stack. Leave out to inherit the page font. |
-| `speed` | Multiplies animation speed. |
+| Option     | Meaning                                                                |
+| ---------- | ---------------------------------------------------------------------- |
+| `accent`   | Brand color as hex (`#rgb`, `#rrggbb`). Required.                      |
+| `name`     | Name used in `data-cap-theme`. Default `custom`.                       |
+| `tint`     | 0 keeps the grays neutral, 1 tints them strongly. Default `0.5`.       |
+| `radius`   | `"sharp"`, `"default"`, `"soft"` or a number that scales every radius. |
+| `material` | Material this theme starts with.                                       |
+| `font`     | Font stack. Leave out to inherit the page font.                        |
+| `speed`    | Multiplies animation speed.                                            |
 
 ### Contrast is checked for you
 
@@ -105,15 +109,15 @@ const ocean = defineTheme("ocean", {
 Both `createTheme` and `defineTheme` return a theme object:
 
 ```ts
-theme.vars("light");   // { "--cap-bg": "...", ... } for one mode
-theme.css();           // CSS for both modes, ready to paste into a stylesheet
-theme.colors.dark;     // the token values
-theme.warnings;        // contrast adjustments
+theme.vars("light"); // { "--cap-bg": "...", ... } for one mode
+theme.css(); // CSS for both modes, ready to paste into a stylesheet
+theme.colors.dark; // the token values
+theme.warnings; // contrast adjustments
 ```
 
 ### Using a theme object
 
-- `applyTheme(theme, { mode, material, target })` sets the attributes and variables on the page, or on `target`.
+- `applyTheme(theme, { mode, material, target })` sets the attributes and variables on the page, or on `target`. Every call says it all: a mode or material that an earlier call set, and this one leaves out, goes back to what it was. `applyTheme(null)` takes the theme off again.
 - `<Theme theme={theme} mode="light">` wraps part of a page.
 - `registerTheme(theme)` puts the theme's CSS in the page once, so `data-cap-theme="name"` works from plain HTML.
 - `theme.css()` returns the CSS as a string, if you would rather ship a stylesheet.
@@ -122,44 +126,44 @@ theme.warnings;        // contrast adjustments
 
 `styles.css` includes four themes made with `createTheme`, plus the original look:
 
-| Name | Accent | Character |
-|---|---|---|
-| `default` | orange `#d14309` | The original look. Used when no theme is set. |
-| `midnight` | violet `#7c5cff` | Strongly tinted, deep purple-black. |
-| `paper` | blue `#2b36ff` | Nearly neutral grays, sharp corners. |
-| `mint` | green `#1fb386` | Fresh and slightly tinted. |
-| `rose` | pink `#f0527a` | Soft, rounder corners. |
+| Name       | Accent           | Character                                     |
+| ---------- | ---------------- | --------------------------------------------- |
+| `default`  | orange `#d14309` | The original look. Used when no theme is set. |
+| `midnight` | violet `#7c5cff` | Strongly tinted, deep purple-black.           |
+| `paper`    | blue `#2b36ff`   | Nearly neutral grays, sharp corners.          |
+| `mint`     | green `#1fb386`  | Fresh and slightly tinted.                    |
+| `rose`     | pink `#f0527a`   | Soft, rounder corners.                        |
 
 ## Materials
 
 A material is a small set of values built from the tokens, so it adapts to any theme and mode.
 
-| Material | Look |
-|---|---|
-| `plain` | Almost opaque surface with a hairline border. The default. |
-| `glass` | Translucent, strong blur and saturation, bright edge. Needs a colorful or photo backdrop to look good. |
-| `frosted` | Half translucent with a light blur. Calmer than glass. |
-| `solid` | Fully opaque, no border. |
-| `soft` | Opaque, no border, a deeper shadow and an inner highlight. |
+| Material  | Look                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| `plain`   | Almost opaque surface with a hairline border. The default.                                             |
+| `glass`   | Translucent, strong blur and saturation, bright edge. Needs a colorful or photo backdrop to look good. |
+| `frosted` | Half translucent with a light blur. Calmer than glass.                                                 |
+| `solid`   | Fully opaque, no border.                                                                               |
+| `soft`    | Opaque, no border, a deeper shadow and an inner highlight.                                             |
 
 Set one on a component (`<Modal material="glass" />`), on a wrapper (`<Theme material="glass">`) or on the page (`data-cap-material`).
 
 ## Token reference
 
-| Variable | Meaning |
-|---|---|
-| `--cap-bg` | Page background |
-| `--cap-surface` | Cards, panels, menus |
-| `--cap-fg` | Main text |
-| `--cap-muted` | Secondary text |
-| `--cap-line` | Hairlines and borders |
-| `--cap-soft` | Quiet fills for hover states and chips |
-| `--cap-accent` | Brand color |
-| `--cap-on-accent` | Text on top of the accent |
-| `--cap-shadow` | Drop shadow under surfaces |
+| Variable             | Meaning                                                    |
+| -------------------- | ---------------------------------------------------------- |
+| `--cap-bg`           | Page background                                            |
+| `--cap-surface`      | Cards, panels, menus                                       |
+| `--cap-fg`           | Main text                                                  |
+| `--cap-muted`        | Secondary text                                             |
+| `--cap-line`         | Hairlines and borders                                      |
+| `--cap-soft`         | Quiet fills for hover states and chips                     |
+| `--cap-accent`       | Brand color                                                |
+| `--cap-on-accent`    | Text on top of the accent                                  |
+| `--cap-shadow`       | Drop shadow under surfaces                                 |
 | `--cap-radius-scale` | Multiplies every corner radius (1 is default, 0 is square) |
-| `--cap-font` | Font stack |
-| `--cu-speed` | Multiplies every animation speed |
+| `--cap-font`         | Font stack                                                 |
+| `--cu-speed`         | Multiplies every animation speed                           |
 
 Components read these through short internal names (`--p-bg`, `--p-fg`, `--p-muted`, `--p-line`, `--p-soft`, `--p-accent`, `--p-blur`, `--p-shadow`). You can use them in your own CSS too, and your element will follow the theme.
 
@@ -200,7 +204,13 @@ Prism Button's rainbow glow is fixed too, while its face and text follow the tok
 The layout pieces (Stack, Grid, Split, Box, Text, Divider, Spacer) are a class plus data attributes. The React components only write those attributes, so plain HTML, Vue and Svelte get the same layouts from `capitano-ui/theme.css`:
 
 ```html
-<div class="cap-stack" data-cap-flow="across" data-cap-gap="l" data-cap-collapse style="--cap-collapse: 420px">
+<div
+  class="cap-stack"
+  data-cap-flow="across"
+  data-cap-gap="l"
+  data-cap-collapse
+  style="--cap-collapse: 420px"
+>
   <div class="cap-box cap-surface" data-cap-pad="m">One</div>
   <div class="cap-box cap-surface" data-cap-pad="m">Two</div>
 </div>
@@ -210,15 +220,15 @@ The layout pieces (Stack, Grid, Split, Box, Text, Divider, Spacer) are a class p
 <div class="cap-divider"></div>
 ```
 
-| Piece | Class | Attributes | Variables |
-| --- | --- | --- | --- |
-| Stack | `cap-stack` | `data-cap-flow="across"`, `data-cap-gap`, `data-cap-pad`, `data-cap-align`, `data-cap-justify`, `data-cap-wrap`, `data-cap-collapse` | `--cap-collapse` |
-| Grid | `cap-grid` | `data-cap-gap`, `data-cap-pad`, `data-cap-align` | `--cap-min`, `--cap-columns` |
-| Split | `cap-split` | `data-cap-side="end"`, `data-cap-gap`, `data-cap-pad`, `data-cap-align` | `--cap-side`, `--cap-main` |
-| Box | `cap-box` | `data-cap-pad`, `data-cap-radius`, `data-cap-center` | `--cap-width`, `--cap-max` |
-| Text | `cap-type` | `data-cap-size`, `data-cap-weight`, `data-cap-tone`, `data-cap-align`, `data-cap-wrap`, `data-cap-clamp` | `--cap-lines` |
-| Divider | `cap-divider` | | |
-| Spacer | `cap-spacer` | `data-cap-size` | |
+| Piece   | Class         | Attributes                                                                                                                           | Variables                    |
+| ------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| Stack   | `cap-stack`   | `data-cap-flow="across"`, `data-cap-gap`, `data-cap-pad`, `data-cap-align`, `data-cap-justify`, `data-cap-wrap`, `data-cap-collapse` | `--cap-collapse`             |
+| Grid    | `cap-grid`    | `data-cap-gap`, `data-cap-pad`, `data-cap-align`                                                                                     | `--cap-min`, `--cap-columns` |
+| Split   | `cap-split`   | `data-cap-side="end"`, `data-cap-gap`, `data-cap-pad`, `data-cap-align`                                                              | `--cap-side`, `--cap-main`   |
+| Box     | `cap-box`     | `data-cap-pad`, `data-cap-radius`, `data-cap-center`                                                                                 | `--cap-width`, `--cap-max`   |
+| Text    | `cap-type`    | `data-cap-size`, `data-cap-weight`, `data-cap-tone`, `data-cap-align`, `data-cap-wrap`, `data-cap-clamp`                             | `--cap-lines`                |
+| Divider | `cap-divider` |                                                                                                                                      |                              |
+| Spacer  | `cap-spacer`  | `data-cap-size`                                                                                                                      |                              |
 
 **Spacing.** Gaps and padding take a step, not a number: `none`, `xs`, `s`, `m`, `l`, `xl`, `2xl` (4, 8, 16, 24, 40 and 64 pixels). The steps are also variables, `--cap-space-xs` to `--cap-space-2xl`, for your own CSS.
 
@@ -241,16 +251,16 @@ The accent still flows into all of them.
 
 `styles.css` includes small `cap-*` classes that read the tokens, so plain HTML, Vue or Svelte markup can use them without any React:
 
-| Class | What it does |
-|---|---|
-| `cap-surface` | A painted surface: material background, border, blur, shadow and radius. Follows `data-cap-material`. |
-| `cap-glass` `cap-frosted` `cap-solid` `cap-soft` `cap-plain` | A surface locked to one material. |
-| `cap-bg` `cap-bg-surface` `cap-bg-soft` `cap-bg-accent` | Backgrounds. `cap-bg-accent` also sets the text color. |
-| `cap-text` `cap-text-muted` `cap-text-accent` | Text colors. |
-| `cap-border` `cap-border-accent` | 1px borders. |
-| `cap-rounded-sm` `cap-rounded` `cap-rounded-lg` `cap-rounded-full` | Corner radius that follows the theme's radius scale. |
-| `cap-shadow` `cap-glow` `cap-ring` `cap-font` | Shadow, accent glow, focus ring, theme font. |
-| `cap-button` `cap-button-ghost` | A button in the accent color, and a quiet one. |
+| Class                                                              | What it does                                                                                          |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `cap-surface`                                                      | A painted surface: material background, border, blur, shadow and radius. Follows `data-cap-material`. |
+| `cap-glass` `cap-frosted` `cap-solid` `cap-soft` `cap-plain`       | A surface locked to one material.                                                                     |
+| `cap-bg` `cap-bg-surface` `cap-bg-soft` `cap-bg-accent`            | Backgrounds. `cap-bg-accent` also sets the text color.                                                |
+| `cap-text` `cap-text-muted` `cap-text-accent`                      | Text colors.                                                                                          |
+| `cap-border` `cap-border-accent`                                   | 1px borders.                                                                                          |
+| `cap-rounded-sm` `cap-rounded` `cap-rounded-lg` `cap-rounded-full` | Corner radius that follows the theme's radius scale.                                                  |
+| `cap-shadow` `cap-glow` `cap-ring` `cap-font`                      | Shadow, accent glow, focus ring, theme font.                                                          |
+| `cap-button` `cap-button-ghost`                                    | A button in the accent color, and a quiet one.                                                        |
 
 ```html
 <body data-cap-theme="midnight" data-cap-mode="dark">
@@ -315,6 +325,7 @@ Svelte, or anything that can run a function on an element:
 <script>
   import { capTheme } from "capitano-ui/svelte";
 </script>
+
 <div use:capTheme={{ theme: "rose", mode: "light", material: "solid" }}>
   <div class="cap-surface">Updates when the options change</div>
 </div>
@@ -342,16 +353,16 @@ Import the functions from **`capitano-ui/core`**, not from `capitano-ui`. The ma
 
 Theme values end up inside CSS and inside selectors, so they are checked before use. A theme name, a color or a font that came from a URL, a form or a database cannot add rules or load files.
 
-- Theme names must match letters, digits and dashes, start with a letter and stay under 40 characters. This applies to `defineTheme`, `createTheme`, `applyTheme`, `registerTheme`, `<Theme>` and `<cap-theme>`.
-- Token values are refused if they contain `;`, `{`, `}`, `<`, `>`, `@`, a backslash, a newline, a comment, `url(`, `image-set(`, `expression(` or `javascript:`, or are longer than 300 characters.
-- Fonts accept letters, digits, spaces, commas, quotes and dashes only.
+- Theme names must match letters, digits and dashes, start with a letter and stay under 40 characters. This applies to `defineTheme`, `createTheme`, `applyTheme`, `registerTheme` and `<Theme>` in React, which throw on a bad name. `<cap-theme>` and the Vue and Svelte theme components ignore it with a warning.
+- Token values are refused if they contain `;`, `{`, `}`, `<`, `>`, `@`, a backslash, a newline, a comment, `url(`, `image-set(`, `src(`, `expression(` or `javascript:`, leave a bracket or a quote open, or are longer than 300 characters.
+- Fonts accept letters, digits, spaces, commas, closed quotes and dashes only.
 - `createTheme` accepts hex colors only. `radius` is clamped to 0 to 4 and `speed` to 0.1 to 10.
 - Values are applied with `style.setProperty` and `dataset`, and the theme `<style>` is filled with `textContent`, so nothing is parsed as HTML. `<cap-theme>` never uses `innerHTML`.
-- Pages with a strict Content-Security-Policy that blocks inline styles: pass the nonce with `registerTheme(theme, { nonce })`, or ship `theme.css()` in a stylesheet. `applyTheme`, `<Theme>` and `<cap-theme>` set variables through the style object (CSSOM) and are not affected by that policy.
+- Pages with a strict Content-Security-Policy that blocks inline styles: pass the nonce with `registerTheme(theme, { nonce })`, or ship `theme.css()` in a stylesheet. `applyTheme`, `<Theme>` and `<cap-theme>` set variables through the style object (CSSOM) and are not affected by that policy. Markup from a server is: there a theme object in `<Theme>` or `CapTheme` becomes a `style` attribute, so use a registered theme name instead.
 - The CLI only accepts names that match `[a-z0-9-]+` and exist in the registry, never overwrites a changed file, and writes only inside `components/capitano`. Components it adds are plain source files you can read before you commit them.
 - Layout props are checked against fixed lists before they reach the page: `as` only accepts layout or text elements (never `script`, `iframe` or `object`), steps and alignments must be known names, and numbers are clamped. Anything else is dropped. Most options are attributes, not inline styles, so they also work under a strict Content Security Policy.
 - Chart props are capped: chart data is limited to 200 values (240 columns for bars, 120 spokes for radial), rows to 40 and dots to 120, NaN becomes 0. Text goes in as text. Colors go through the style object. There are no embedded images.
-- Component props that end up in a style (`color`, sizes, an `enter` easing, colors inside lists such as book or palette colors) pass the same value test as theme tokens. An unsafe value is dropped and the component keeps its default look. This matters most on the server, where a style value is written into the markup as text. Your own `style` prop is passed through as you wrote it.
+- Component props that end up in a style (`color`, sizes, an `enter` easing, colors inside lists such as book or palette colors) pass the same value test as theme tokens. An unsafe value is dropped and the component keeps its default look. So is a list or an object in place of a text or a number. This matters most on the server, where a style value is written into the markup as text. Your own `style` prop is passed through as you wrote it.
 - Picture props accept `http:` and `https:` addresses, paths on the same site, `blob:` addresses and png, jpeg, webp, gif or avif data. Anything else, `javascript:` included, is dropped.
 - The package has no runtime dependencies.
 
@@ -402,12 +413,12 @@ ANGULAR=1 npm run test:consumers   # also creates an Angular project (slow, down
 
 `npm test` starts the dev server itself if it is not running. `test:consumers` runs `npm pack`, installs exactly what would be published into a fresh temp folder per project, builds it and checks it in Chrome, WebKit and Firefox:
 
-| Project | What is checked |
-|---|---|
-| Vue 3 + Vite | `<CapTheme>` follows its props, unsafe names are refused, the Svelte action works and cleans up; every component draws, with slots, events and `v-model` |
-| Svelte 5 + Vite | `use:capTheme` updates and cleans up, `<cap-theme>` works; every component draws, with snippets, events and `bind:` |
-| Angular 19 | `<cap-theme>` with bindings, a theme object set as a property, unsafe attributes ignored |
-| React server rendering | importing and rendering on the server touches no `window`, unsafe names throw, all exports load |
-| Tailwind v3 and v4 | the preset and variants compile, no `NaN` |
+| Project                | What is checked                                                                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vue 3 + Vite           | `<CapTheme>` follows its props, unsafe names are refused, the Svelte action works and cleans up; every component draws, with slots, events and `v-model` |
+| Svelte 5 + Vite        | `use:capTheme` updates and cleans up, `<cap-theme>` works; every component draws, with snippets, events and `bind:`                                      |
+| Angular 19             | `<cap-theme>` with bindings, a theme object set as a property, unsafe attributes ignored                                                                 |
+| React server rendering | importing and rendering on the server touches no `window`, unsafe names throw, all exports load                                                          |
+| Tailwind v3 and v4     | the preset and variants compile, no `NaN`                                                                                                                |
 
 Tests are in `tests/consumers`. Not tested: real Safari on a Mac or iPhone (WebKit through Playwright is the same engine but not the same build), phones, and sounds.

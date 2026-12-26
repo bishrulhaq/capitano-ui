@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
 import { X, Check, Search, ChevronsUpDown, Plus } from "./glyphs.js";
@@ -57,9 +58,14 @@ export function ToastStack({
         type="button"
         className="cu-solid"
         onClick={() => {
+          if (!messages.length) return;
           const message = messages[next.current % messages.length];
           const id = next.current++;
-          setList((old) => [...old.slice(1 - visible), { ...message, id }]);
+          setList((old) =>
+            [...old, { ...message, id }].slice(
+              -Math.max(1, Math.round(visible) || 1),
+            ),
+          );
         }}
       >
         {label}
@@ -131,6 +137,18 @@ export function Modal({
   const [closing, setClosing] = useState(false);
   const [value, setValue] = useState("");
   const heading = useId();
+  // Whether a press began on the dark area around the dialog.
+  const pressed = useRef(false);
+  const outside = (e: ReactMouseEvent<HTMLDialogElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return (
+      e.target === e.currentTarget &&
+      (e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom)
+    );
+  };
   // Close once the exit animation ends, or at once if there is none.
   useEffect(() => {
     if (!closing) return;
@@ -181,9 +199,12 @@ export function Modal({
           e.stopPropagation();
           close();
         }}
+        onPointerDown={(e) => (pressed.current = outside(e))}
         onClick={(e) => {
           e.stopPropagation();
-          if (e.target === dialog.current) close();
+          // Not the padding, and not a text selection that ends out here.
+          if (pressed.current && outside(e)) close();
+          pressed.current = false;
         }}
       >
         <form
@@ -283,8 +304,9 @@ export function CommandMenu({
   }, [current, query]);
   useEffect(() => {
     if (!hotkey) return;
+    const letter = hotkey.toLowerCase();
     function focus(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === hotkey) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === letter) {
         e.preventDefault();
         input.current!.focus();
       }
@@ -402,6 +424,9 @@ export function SelectMenu({
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  // Pressing the button closes an open list before the click arrives, so the
+  // click must not open it again.
+  const wasOpen = useRef(false);
   const chosen = options.find((o) => o.value === (value ?? own));
   const shown = options.filter((o) =>
     (o.label + " " + (o.hint ?? ""))
@@ -419,8 +444,20 @@ export function SelectMenu({
         ? Math.max(8, r.top - el.offsetHeight - 6)
         : below) + "px";
   }
+  // Not onToggle, which React 18 only knows on <details>.
+  useEffect(() => {
+    const el = box.current!;
+    const toggled = (e: Event) => {
+      setOpen((e as ToggleEvent).newState === "open");
+      setQuery("");
+    };
+    el.addEventListener("toggle", toggled);
+    return () => el.removeEventListener("toggle", toggled);
+  }, []);
   useEffect(() => {
     if (!open) return;
+    place();
+    box.current!.querySelector<HTMLElement>("input, button")?.focus();
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
     return () => {
@@ -437,7 +474,11 @@ export function SelectMenu({
         className="cu-card cu-select-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => box.current!.togglePopover()}
+        onPointerDown={() => (wasOpen.current = open)}
+        onClick={(e) => {
+          if (e.detail && wasOpen.current) box.current!.hidePopover();
+          else box.current!.togglePopover();
+        }}
       >
         {chosen && <i style={cleanStyle({ background: chosen.color })} />}
         <span>{chosen?.label ?? placeholder}</span>
@@ -447,23 +488,18 @@ export function SelectMenu({
         ref={box}
         popover="auto"
         className="cu-card cu-select-list"
-        onToggle={(e) => {
-          const next = e.newState === "open";
-          setOpen(next);
-          setQuery("");
-          if (next) {
-            place();
-            box.current!.querySelector<HTMLElement>("input, button")?.focus();
-          }
-        }}
         onKeyDown={(e) => {
           if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
           e.preventDefault();
           e.stopPropagation();
           const items = [...box.current!.querySelectorAll("button")];
           const at = items.indexOf(document.activeElement as HTMLButtonElement);
-          const step = e.key === "ArrowDown" ? 1 : -1;
-          items[(at + step + items.length) % items.length]?.focus();
+          // From the search box, which is not in the list, up is the last one.
+          const next =
+            e.key === "ArrowDown"
+              ? (at + 1) % items.length
+              : (at < 1 ? items.length : at) - 1;
+          items[next]?.focus();
         }}
       >
         {searchable && (
@@ -592,7 +628,23 @@ export function Tooltip({
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const id = useId();
+  const root = useRef<HTMLSpanElement>(null);
+  // The description belongs on the control that takes the focus, and that can
+  // be the caller's own. Found in the page, as it may be inside a component.
+  function describe() {
+    const target = root.current?.querySelector(
+      "button, a[href], input, select, textarea, summary, [tabindex]",
+    );
+    if (!target || target.closest('[role="tooltip"]')) return;
+    const ids = (target.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .filter(Boolean);
+    if (!ids.includes(id))
+      target.setAttribute("aria-describedby", [...ids, id].join(" "));
+  }
+  useEffect(describe);
   function show() {
+    describe();
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setOpen(true), wait * 1000);
   }
@@ -603,10 +655,10 @@ export function Tooltip({
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <span
+      ref={root}
       {...panelProps("cu-tip cu-bare", panel)}
       data-side={follow ? "follow" : side}
       data-open={open}
-      aria-describedby={open ? id : undefined}
       onPointerEnter={show}
       onPointerLeave={hide}
       onFocus={show}
@@ -657,8 +709,15 @@ export function DialKnob({
   const body = useRef<HTMLDivElement>(null);
   const v = Math.min(max, Math.max(min, inner));
   const frac = max === min ? 0 : (v - min) / (max - min);
+  const grain = step > 0 ? step : 1;
+  // As many decimals as the step has, so 0.1 + 0.2 stays 0.3.
+  // A tiny step is written as 1e-7.
+  const [, part = "", power = "0"] =
+    /(?:\.(\d+))?(?:e-(\d+))?$/.exec(String(grain)) ?? [];
+  const places = Math.min(20, part.length + Number(power));
   const set = (n: number) => {
-    const c = Math.min(max, Math.max(min, Math.round(n / step) * step));
+    const near = +(Math.round(n / grain) * grain).toFixed(places);
+    const c = Math.min(max, Math.max(min, near));
     setInner(c);
     onChange?.(c);
   };
@@ -690,12 +749,12 @@ export function DialKnob({
         }}
         onPointerMove={(e) => e.buttons && aim(e.clientX, e.clientY)}
         onKeyDown={(e) => {
-          const big = (max - min) / 10;
+          const big = Math.max(grain, (max - min) / 10);
           const moves: Record<string, number> = {
-            ArrowRight: step,
-            ArrowUp: step,
-            ArrowLeft: -step,
-            ArrowDown: -step,
+            ArrowRight: grain,
+            ArrowUp: grain,
+            ArrowLeft: -grain,
+            ArrowDown: -grain,
             PageUp: big,
             PageDown: -big,
           };
@@ -730,7 +789,7 @@ export function DialKnob({
         </div>
       </div>
       <strong>{label}</strong>
-      <small>{Math.round(v)}</small>
+      <small>{+v.toFixed(places)}</small>
     </div>
   );
 }
@@ -832,6 +891,11 @@ export function HoldButton({
   const last = useRef(0);
   const timer = useRef(0);
   const [done, setDone] = useState(false);
+  // The newest one, also when it changes while the button is held.
+  const confirm = useRef(onConfirm);
+  useEffect(() => {
+    confirm.current = onConfirm;
+  }, [onConfirm]);
   const paint = () =>
     el.current?.style.setProperty("--cu-p", String(p.current));
   const tick = (now: number) => {
@@ -845,7 +909,7 @@ export function HoldButton({
       holding.current = false;
       finished.current = true;
       setDone(true);
-      onConfirm?.();
+      confirm.current?.();
       timer.current = window.setTimeout(() => {
         finished.current = false;
         p.current = 0;
@@ -881,6 +945,7 @@ export function HoldButton({
       onPointerUp={() => run(false)}
       onPointerLeave={() => run(false)}
       onPointerCancel={() => run(false)}
+      onBlur={() => run(false)}
       onKeyDown={(e) => {
         if ((e.key === " " || e.key === "Enter") && !e.repeat) run(true);
       }}
@@ -916,8 +981,18 @@ export function MorphPill({
   const [picked, setPicked] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLButtonElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  // Not the inert attribute, which React 18 does not know.
+  useLayoutEffect(() => {
+    if (body.current) body.current.inert = !open;
+  }, [open]);
   const [w0, setW0] = useState(0);
   const text = picked ? "Booked " + picked : label;
+  // What has the focus in the card cannot keep it once the card is closed.
+  function close() {
+    if (root.current?.contains(document.activeElement)) head.current?.focus();
+    setOpen(false);
+  }
   useLayoutEffect(() => {
     if (head.current) setW0(head.current.offsetWidth);
   }, [text]);
@@ -925,7 +1000,7 @@ export function MorphPill({
     if (!open) return;
     const away = (e: Event) =>
       root.current?.contains(e.target as Node) || setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => {
@@ -952,7 +1027,7 @@ export function MorphPill({
         {picked ? <Check size={15} /> : <Plus size={15} />}
         <span>{text}</span>
       </button>
-      <div className="cu-morph-body" inert={!open}>
+      <div className="cu-morph-body" ref={body}>
         <div>
           {children ??
             options.map((o) => (
@@ -962,7 +1037,7 @@ export function MorphPill({
                 data-on={o === picked || undefined}
                 onClick={() => {
                   setPicked(o);
-                  setOpen(false);
+                  close();
                   onPick?.(o);
                 }}
               >
@@ -1145,33 +1220,47 @@ export function ThemeSwitcher({
     material: string;
   }) => void;
 }) {
-  const [theme, setTheme] = useState(themes[0]?.name ?? "default");
-  const [mode, setMode] = useState("dark");
-  const [material, setMaterial] = useState(materials[0] ?? "plain");
+  const [now, setNow] = useState({
+    theme: "default",
+    mode: "dark",
+    material: materials[0] ?? "plain",
+  });
+  const { theme, mode, material } = now;
   const self = useRef<HTMLDivElement>(null);
-  // The page gets its own settings back when the switcher goes away. This runs
-  // before the effect below changes them.
-  useEffect(() => {
-    if (target !== "page") return;
-    const el = document.documentElement;
-    const before = (["capTheme", "capMode", "capMaterial"] as const).map(
-      (key) => [key, el.dataset[key]] as const,
-    );
-    return () => {
-      for (const [key, value] of before)
-        if (value === undefined) delete el.dataset[key];
-        else el.dataset[key] = value;
-    };
-  }, [target]);
+  // What was there before the first choice, to put back.
+  const before = useRef<Record<string, string | undefined> | null>(null);
+  // Starts from the settings in use around it, and changes nothing until
+  // something is picked. The settings come back when the switcher goes away.
   useEffect(() => {
     const el = target === "page" ? document.documentElement : self.current;
     if (!el) return;
-    if (theme === "default") delete el.dataset.capTheme;
-    else el.dataset.capTheme = theme;
-    el.dataset.capMode = mode;
-    el.dataset.capMaterial = material;
-    onChange?.({ theme, mode, material });
-  }, [theme, mode, material, target]);
+    const around = (key: string) =>
+      el.closest("[data-cap-" + key + "]")?.getAttribute("data-cap-" + key);
+    setNow((old) => ({
+      theme: around("theme") ?? "default",
+      mode: around("mode") ?? "dark",
+      material: around("material") ?? old.material,
+    }));
+    return () => {
+      for (const [key, value] of Object.entries(before.current ?? {}))
+        if (value === undefined) delete el.dataset[key];
+        else el.dataset[key] = value;
+      before.current = null;
+    };
+  }, [target]);
+  function pick(change: Partial<typeof now>) {
+    const el = target === "page" ? document.documentElement : self.current;
+    if (!el) return;
+    const next = { ...now, ...change };
+    const { capTheme, capMode, capMaterial } = el.dataset;
+    before.current ??= { capTheme, capMode, capMaterial };
+    if (next.theme === "default") delete el.dataset.capTheme;
+    else el.dataset.capTheme = next.theme;
+    el.dataset.capMode = next.mode;
+    el.dataset.capMaterial = next.material;
+    setNow(next);
+    onChange?.(next);
+  }
   return (
     <div ref={self} {...panelProps("cu-themer", panel)}>
       <div role="group" aria-label="Theme">
@@ -1181,7 +1270,7 @@ export function ThemeSwitcher({
             type="button"
             key={t.name}
             aria-pressed={theme === t.name}
-            onClick={() => setTheme(t.name)}
+            onClick={() => pick({ theme: t.name })}
           >
             <i style={cleanStyle({ background: t.color })} />
             {t.name}
@@ -1195,7 +1284,7 @@ export function ThemeSwitcher({
             type="button"
             key={m}
             aria-pressed={mode === m}
-            onClick={() => setMode(m)}
+            onClick={() => pick({ mode: m })}
           >
             {m}
           </button>
@@ -1208,7 +1297,7 @@ export function ThemeSwitcher({
             type="button"
             key={m}
             aria-pressed={material === m}
-            onClick={() => setMaterial(m)}
+            onClick={() => pick({ material: m })}
           >
             {m}
           </button>

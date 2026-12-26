@@ -18,13 +18,20 @@ import {
 } from "./glyphs.js";
 import { iconSets, asciiText, type IconName } from "./icons.js";
 import { extraArt } from "./glyphs-extra.js";
-import { motionProps, cleanStyle, type CommonProps } from "./motion.js";
+import {
+  motionProps,
+  cleanStyle,
+  cleanPaint,
+  type CommonProps,
+} from "./motion.js";
 
 const smooth: Record<string, Art> = { ...glyphArt, ...extraArt };
 type VectorName = keyof typeof glyphArt | keyof typeof extraArt;
 export type CapIconName = VectorName | IconName;
 
-const vector = (name: CapIconName): name is VectorName => name in smooth;
+// A name from data can be anything, also "constructor".
+const known = (name: string) =>
+  Object.prototype.hasOwnProperty.call(smooth, name);
 const bitmaps = Object.values(iconSets).flatMap((set) => Object.keys(set));
 
 /** Category to names. Interface holds the drawings that have no pixel twin. */
@@ -41,64 +48,7 @@ export const capIconSets: Record<string, CapIconName[]> = {
 };
 export const capIconNames = Object.values(capIconSets).flat();
 
-// Turns a pixel drawing into one outline on the 24 grid, holes included.
-function trace(name: IconName): Art {
-  const rows = asciiText(name).split("\n");
-  const filled = (x: number, y: number) => rows[y]?.[x * 2] === "#";
-  const edges = new Map<string, string[]>();
-  const edge = (a: number, b: number, c: number, d: number) => {
-    const from = a + "," + b;
-    edges.set(from, [...(edges.get(from) ?? []), c + "," + d]);
-  };
-  for (let y = 0; y < 8; y++)
-    for (let x = 0; x < 8; x++) {
-      if (!filled(x, y)) continue;
-      if (!filled(x, y - 1)) edge(x, y, x + 1, y);
-      if (!filled(x + 1, y)) edge(x + 1, y, x + 1, y + 1);
-      if (!filled(x, y + 1)) edge(x + 1, y + 1, x, y + 1);
-      if (!filled(x - 1, y)) edge(x, y + 1, x, y);
-    }
-  const point = (key: string) =>
-    key
-      .split(",")
-      .map((n) => 2 + Number(n) * 2.5)
-      .join(" ");
-  let path = "";
-  for (const start of edges.keys()) {
-    while (edges.get(start)?.length) {
-      let at = edges.get(start)!.pop()!;
-      path += "M" + point(start);
-      while (at !== start) {
-        path += "L" + point(at);
-        at = edges.get(at)!.pop()!;
-      }
-      path += "Z";
-    }
-  }
-  return [path];
-}
-
 type Cell = { x: number; y: number; char: string };
-
-// Large pixel drawings get two characters per pixel, as in AsciiIcon. Small
-// ones get a single, bigger character so it can still be read.
-function pixelCells(name: IconName, shaded: boolean, fine: boolean): Cell[] {
-  return asciiText(name, shaded ? "shaded" : "plain")
-    .split("\n")
-    .flatMap((row, y) =>
-      [...row].flatMap((char, x) =>
-        char === " " || (!fine && x % 2)
-          ? []
-          : [
-              {
-                x: 2 + (fine ? (x + 0.5) * 1.25 : (x / 2 + 0.5) * 2.5),
-                y: 2 + (y + 0.5) * 2.5,
-                char,
-              },
-            ],
-      ),
-    );
-}
 
 // Smooth drawings are sampled: the more a cell is covered, the denser.
 const ramp = ".:-=+*#@";
@@ -141,9 +91,13 @@ function shapeCells([area, line, detail]: Art, cols: number, stroke: number) {
   return cells;
 }
 
-/** The icon as plain text, for terminals and comments. */
+/**
+ * The icon as plain text, for terminals and comments. The interface icons are
+ * sampled from their drawing, which takes a browser: on a server they give "".
+ */
 export function capIconText(name: CapIconName) {
-  if (!vector(name)) return asciiText(name);
+  if (bitmaps.includes(name)) return asciiText(name as IconName);
+  if (typeof document === "undefined" || !known(name)) return "";
   const cols = 14;
   const cells = shapeCells(smooth[name], cols, 2);
   return Array.from({ length: cols }, (_, y) =>
@@ -182,17 +136,14 @@ function AsciiGlyph({
   const solid = variant === "ascii-3d";
   const rich = solid || Boolean(charm || accent);
   const pair = charms[charm ?? "sunset"];
-  const from = color ?? (rich ? pair[0] : "currentColor");
-  const to = accent ?? pair[1];
+  const from = cleanPaint(color) ?? (rich ? pair[0] : "currentColor");
+  const to = cleanPaint(accent) ?? pair[1];
   // Bigger icons get a finer grid.
   const cols = Math.min(22, Math.max(10, Math.round(size / 7)));
-  const drawn = vector(name);
-  const [sampled, setSampled] = useState<Cell[]>([]);
+  const [cells, setCells] = useState<Cell[]>([]);
   useEffect(() => {
-    if (vector(name)) setSampled(shapeCells(smooth[name], cols, strokeWidth));
+    setCells(shapeCells(smooth[name], cols, strokeWidth));
   }, [name, cols, strokeWidth]);
-  const fine = size >= 120;
-  const cells = drawn ? sampled : pixelCells(name as IconName, solid, fine);
   const shade = "color-mix(in srgb, " + to + " 52%, #16041f)";
   const layer = (paint: string, animated: boolean) =>
     cells.map(({ x, y, char }) => (
@@ -200,8 +151,9 @@ function AsciiGlyph({
         key={x + "-" + y}
         x={x}
         y={y}
+        // Not a style, where a url() is refused.
+        fill={paint}
         style={cleanStyle({
-          fill: paint,
           animationDelay: animated ? (x + y) * 0.012 + "s" : undefined,
         })}
       >
@@ -218,11 +170,11 @@ function AsciiGlyph({
       aria-hidden={label ? undefined : true}
       fontFamily="ui-monospace, monospace"
       fontWeight="800"
-      fontSize={drawn ? (24 / cols) * 1.3 : fine ? 2.05 : 3.1}
+      fontSize={(24 / cols) * 1.3}
       textAnchor="middle"
       dominantBaseline="central"
       {...rest}
-      style={cleanStyle(tilt(style, tiltX, tiltY))}
+      style={tilt(style, tiltX, tiltY)}
       className={className ? "cu-capicon " + className : "cu-capicon"}
       data-variant={variant}
       data-draw={draw}
@@ -280,46 +232,38 @@ export function CapIcon({
   speed,
   sound,
   soundVolume,
+  material,
+  colorMode,
   className,
   style,
   ...props
 }: CapIconProps) {
+  if (!known(name)) return null;
   const variant: CapIconVariant = props.variant ?? "plain";
-  // Pixel drawings need a finer edge than the smooth ones.
-  const line =
-    vector(name) || variant.startsWith("ascii")
-      ? (props.strokeWidth ?? 2)
-      : variant === "duet"
-        ? 1.2
-        : 0.6;
   const shared = {
     ...props,
-    ...(motionProps("cu-icon-motion", {
-      enter,
-      speed,
-      sound,
-      soundVolume,
-      className,
+    ...(motionProps(
+      "cu-icon-motion",
+      {
+        enter,
+        speed,
+        sound,
+        soundVolume,
+        material,
+        colorMode,
+        className,
+        style,
+      },
       // Read by the stylesheet, so a page's own svg rules do not resize it.
-      style: {
+      {
         "--cu-w": (props.size ?? 24) + "px",
-        "--cu-sw": line,
-        ...style,
+        "--cu-sw": props.strokeWidth ?? 2,
       } as CSSProperties,
-    }) as SVGProps<SVGSVGElement> as object),
+    ) as SVGProps<SVGSVGElement> as object),
     "data-animate": animate === "none" ? undefined : animate,
     "data-trigger": trigger,
   };
   if (variant === "ascii" || variant === "ascii-3d")
     return <AsciiGlyph name={name} {...shared} />;
-  if (vector(name)) return <Glyph art={smooth[name]} {...shared} />;
-  // Pixel drawings read best as solid shapes with a fine edge.
-  return (
-    <Glyph
-      art={trace(name)}
-      {...shared}
-      strokeWidth={line}
-      fill={variant === "plain" ? (props.color ?? "currentColor") : undefined}
-    />
-  );
+  return <Glyph art={smooth[name]} {...shared} />;
 }

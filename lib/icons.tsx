@@ -365,6 +365,8 @@ const masks = Object.assign({}, ...Object.values(iconSets)) as Record<
   string
 >;
 export function asciiText(name: IconName, mode: IconMode = "plain") {
+  // The name can come from data, and nothing is better than a broken page.
+  if (!Object.prototype.hasOwnProperty.call(masks, name)) return "";
   const mask = masks[name];
   const rows = Array.from({ length: 8 }, (_, i) =>
     parseInt(mask.slice(i * 2, i * 2 + 2), 16),

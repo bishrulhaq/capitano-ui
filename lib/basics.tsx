@@ -106,8 +106,10 @@ export function Button({
       disabled={disabled}
       aria-busy={loading || undefined}
       aria-disabled={loading || undefined}
-      onClick={() => {
-        if (!loading) onClick?.();
+      onClick={(e) => {
+        // Without this a submit button would send its form again.
+        if (loading) e.preventDefault();
+        else onClick?.();
       }}
     >
       <span className="cu-btn-face">
@@ -244,18 +246,19 @@ export function TextField({
           </button>
         )}
       </div>
-      {(note || limit) && (
-        <div className="cu-input-foot">
-          <span id={id + "n"} aria-live="polite">
-            {note}
-          </span>
-          {limit && (
-            <small aria-hidden="true">
-              {text.length}/{limit}
-            </small>
-          )}
-        </div>
-      )}
+      <div
+        className="cu-input-foot"
+        data-empty={note || limit ? undefined : ""}
+      >
+        <span id={id + "n"} aria-live="polite">
+          {note}
+        </span>
+        {limit && (
+          <small aria-hidden="true">
+            {text.length}/{limit}
+          </small>
+        )}
+      </div>
     </div>
   );
 }
@@ -294,8 +297,9 @@ export function Checkbox({
   const input = useRef<HTMLInputElement>(null);
   const on = checked ?? own;
   useEffect(() => {
+    // After every render, as the browser clears it on each click.
     if (input.current) input.current.indeterminate = mixed;
-  }, [mixed]);
+  });
   return (
     <label
       {...basicProps("cu-check", rest, undefined, "tick")}
@@ -310,8 +314,10 @@ export function Checkbox({
         required={required}
         disabled={disabled}
         onChange={(e) => {
-          setOwn(e.target.checked);
-          onChange?.(e.target.checked);
+          const next = e.target.checked;
+          e.target.indeterminate = mixed;
+          setOwn(next);
+          onChange?.(next);
         }}
       />
       <i aria-hidden="true">
@@ -631,6 +637,9 @@ export function DropMenu({
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  // Pressing the button closes an open menu before the click arrives, so the
+  // click must not open it again.
+  const wasOpen = useRef(false);
   const list = Array.isArray(items) ? items.slice(0, 40) : [];
   const rows = () =>
     Array.from(
@@ -651,6 +660,14 @@ export function DropMenu({
         ? Math.max(8, at.top - el.offsetHeight - 6)
         : below) + "px";
   }
+  // Not onToggle, which React 18 only knows on <details>.
+  useEffect(() => {
+    const el = box.current!;
+    const toggled = (e: Event) =>
+      setOpen((e as ToggleEvent).newState === "open");
+    el.addEventListener("toggle", toggled);
+    return () => el.removeEventListener("toggle", toggled);
+  }, []);
   useEffect(() => {
     if (!open) return;
     place();
@@ -672,7 +689,11 @@ export function DropMenu({
         aria-expanded={open}
         aria-controls={id}
         disabled={disabled}
-        onClick={() => box.current?.togglePopover()}
+        onPointerDown={() => (wasOpen.current = open)}
+        onClick={(e) => {
+          if (e.detail && wasOpen.current) box.current?.hidePopover();
+          else box.current?.togglePopover();
+        }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" && !open) {
             e.preventDefault();
@@ -690,16 +711,12 @@ export function DropMenu({
         role="menu"
         aria-label={label}
         className="cu-menu-list"
-        onToggle={(e) =>
-          setOpen((e as unknown as { newState: string }).newState === "open")
-        }
         onKeyDown={(e) => {
           const all = rows();
           const at = all.indexOf(document.activeElement as HTMLButtonElement);
           let next = -1;
           if (e.key === "ArrowDown") next = (at + 1) % all.length;
-          else if (e.key === "ArrowUp")
-            next = (at - 1 + all.length) % all.length;
+          else if (e.key === "ArrowUp") next = at < 1 ? all.length - 1 : at - 1;
           else if (e.key === "Home") next = 0;
           else if (e.key === "End") next = all.length - 1;
           else if (e.key === "Tab") box.current?.hidePopover();

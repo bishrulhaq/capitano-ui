@@ -19,10 +19,7 @@
     return () => part.destroy();
   });
   $effect(() => {
-    part.update(
-      { ...given },
-      spec.model && { value, set },
-    );
+    part.update({ ...given }, spec.model && { value, set });
     content = part.content();
   });
 </script>

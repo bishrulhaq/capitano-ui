@@ -147,6 +147,141 @@ export async function checkParts(p, name) {
   await p.locator(".in-modal").waitFor({ state: "hidden" });
   await p.locator("#signal").click();
   assert.equal((await got(() => window.capLog)).at(-1), "native");
+
+  // Attributes, events and styles that are not props of the component.
+  const extra = p.locator("#extra");
+  assert.deepEqual(
+    await extra.evaluate((el) => [
+      el.title,
+      el.lang,
+      el.hidden,
+      el.draggable,
+      el.getAttribute("aria-expanded"),
+      el.getAttribute("data-on"),
+      getComputedStyle(el).backgroundColor,
+      getComputedStyle(el).color,
+      el.style.getPropertyPriority("color"),
+    ]),
+    [
+      "Tip",
+      "de",
+      false,
+      true,
+      "false",
+      "false",
+      "rgb(1, 2, 3)",
+      "rgb(4, 5, 6)",
+      "important",
+    ],
+    name + " attributes and styles",
+  );
+  await got(() => (window.capLog.length = 0));
+  await extra.focus();
+  await extra.click();
+  await extra.click();
+  await got(() => window.capMore({ hidden: true }));
+  await p.waitForFunction(() => document.getElementById("extra").hidden);
+  const heard = await got(() => window.capLog);
+  assert.equal(heard[0], "focus", name + " hears the focus");
+  assert.equal(heard.filter((what) => what === "down").length, 2);
+  assert.equal(heard.filter((what) => what === "once").length, 1);
+
+  // Styles with !important that goes again, and with a picture in them.
+  const width = () =>
+    got(() => {
+      const { style } = document.getElementById("wide");
+      return [style.width, style.getPropertyPriority("width")];
+    });
+  assert.deepEqual(await width(), ["90px", "important"]);
+  await got(() => window.capMore({ wide: "width: 90px" }));
+  await p.waitForFunction(
+    () => !document.getElementById("wide").style.getPropertyPriority("width"),
+  );
+  assert.deepEqual(await width(), ["90px", ""], name + " keeps the width");
+  assert.deepEqual(
+    await got(() => {
+      const { style } = document.getElementById("picture");
+      return [style.color, style.backgroundImage.includes("c:d")];
+    }),
+    ["rgb(7, 8, 9)", true],
+    name + " reads a picture in a style",
+  );
+
+  // An event of the component, once and every time.
+  await got(() => (window.capLog.length = 0));
+  const tick = p.locator("#first input, input#first").first();
+  await tick.click({ force: true });
+  await tick.click({ force: true });
+  assert.deepEqual(
+    (await got(() => window.capLog)).toSorted(),
+    ["each false", "each true", "first true"],
+    name + " events",
+  );
+
+  // A value set back to nothing, and one that is rounded on its way in.
+  const word = p.locator("#word input, input#word").first();
+  await word.fill("typed");
+  await shows("word-value", "typed");
+  await got(() => window.capMore({ word: undefined }));
+  await p.waitForFunction(
+    () => document.querySelector("#word input, input#word").value === "",
+  );
+  await word.fill("again");
+  await shows("word-value", "again");
+  const tens = p.locator("#tens input").first();
+  await tens.focus();
+  await p.keyboard.press("ArrowRight");
+  await shows("tens-value", "30");
+  await p.waitForFunction(
+    () => document.querySelector("#tens input").value === "30",
+  );
+  assert.equal(
+    await tens.evaluate((el) => el === document.activeElement),
+    true,
+    name + " keeps focus when the value is rounded",
+  );
+
+  // Content in a list keeps its own state when the entry before it goes.
+  const second = p.locator("#kept .counter").nth(1);
+  await second.evaluate((el) => el.click());
+  await second.evaluate((el) => el.click());
+  await p.waitForFunction(
+    () => document.querySelectorAll("#kept .counter")[1].textContent === "2",
+  );
+  await got(() => window.capMore({ drop: true }));
+  await p.waitForFunction(
+    () => document.querySelectorAll("#kept .counter").length === 1,
+  );
+  assert.equal(
+    await p.locator("#kept .counter").textContent(),
+    "2",
+    name + " keeps the state of list content",
+  );
+
+  // The layout pieces take the same.
+  const lay = p.locator("#lay");
+  assert.deepEqual(
+    await lay.evaluate((el) => [
+      el.style.marginTop,
+      el.style.borderRadius,
+      el.style.background,
+      el.dataset.kind,
+      el.getAttribute("role"),
+      el.title,
+      el.dataset.enter,
+      el.dataset.capMaterial,
+      el.style.getPropertyValue("--cu-speed"),
+      el.style.getPropertyValue("--cap-max"),
+    ]),
+    ["5px", "8px", "", "x", "list", "T", "fade", "glass", "2", "300px"],
+    name + " layout attributes",
+  );
+  await lay.click();
+  assert.deepEqual((await got(() => window.capLog)).slice(-2), [
+    "caught",
+    "lay",
+  ]);
+
   if (known.includes("Theme"))
     assert.deepEqual(
       await got(() => {

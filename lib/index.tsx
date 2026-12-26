@@ -21,6 +21,7 @@ import {
   Check,
 } from "./glyphs.js";
 import {
+  cleanPaint,
   motionProps,
   cleanStyle,
   cleanSrc,
@@ -196,6 +197,17 @@ type SliderProps = CommonProps & {
   initial?: number;
   onChange?: (value: number) => void;
 };
+// State that starts from a prop, and follows that prop when it is changed.
+function useInitial<T>(initial: T) {
+  const [value, set] = useState(initial);
+  const [from, setFrom] = useState(initial);
+  if (!Object.is(from, initial)) {
+    setFrom(initial);
+    set(initial);
+  }
+  return [value, set] as const;
+}
+
 function Bars({
   label = "Volume",
   initial = 58,
@@ -206,7 +218,7 @@ function Bars({
   color,
   ...common
 }: SliderProps & { wave: boolean }) {
-  const [value, set] = useState(Math.max(0, Math.min(100, initial)));
+  const [value, set] = useInitial(Math.max(0, Math.min(100, initial)));
   return (
     <label
       {...motionProps(
@@ -241,6 +253,7 @@ function Bars({
         })}
         <input
           type="range"
+          aria-label={label}
           value={value}
           onChange={(e) => {
             set(+e.target.value);
@@ -285,9 +298,13 @@ export function GlassPlayer({
   const track = tracks[i % tracks.length];
   useEffect(() => {
     const el = audio.current;
-    if (el && track && el.getAttribute("src") !== track.src) {
+    if (!track) play(false);
+    else if (el && el.getAttribute("src") !== track.src) {
+      // A new address stops the sound without a pause event, so go on with
+      // the new track when one was playing.
       el.setAttribute("src", track.src);
       seek(0);
+      if (playing) void el.play().catch(() => play(false));
     }
   }, [track?.src]);
   function toggle() {
@@ -384,18 +401,24 @@ export function GlassFolder({
   colors?: string[];
 }) {
   const [open, set] = useState(defaultOpen);
+  // With hover, a mouse has opened it already and a click must not close it.
+  // Touch and the keyboard have no hover, so they still use the click.
+  const hovered = useRef(false);
+  const hover = (on: boolean, pointer: string) => {
+    if (trigger !== "hover" || pointer !== "mouse") return;
+    hovered.current = on;
+    set(on);
+  };
   return (
     <button
       type="button"
       {...motionProps("cu-folder", common, undefined, "pop")}
       aria-expanded={open}
-      onClick={() => set(!open)}
-      onPointerEnter={(e) => {
-        if (trigger === "hover" && e.pointerType === "mouse") set(true);
+      onClick={(e) => {
+        if (!hovered.current || !e.detail) set(!open);
       }}
-      onPointerLeave={(e) => {
-        if (trigger === "hover" && e.pointerType === "mouse") set(false);
-      }}
+      onPointerEnter={(e) => hover(true, e.pointerType)}
+      onPointerLeave={(e) => hover(false, e.pointerType)}
     >
       {colors.map((background, i) => (
         <i
@@ -651,7 +674,7 @@ export function MorphSwitch({
   initial?: boolean;
   onChange?: (on: boolean) => void;
 }) {
-  const [on, set] = useState(initial);
+  const [on, set] = useInitial(initial);
   return (
     <button
       type="button"
@@ -738,9 +761,11 @@ export function SlidingTabs({
   /** pill is a rounded track, glass is see-through, line is an underline. */
   variant?: "pill" | "glass" | "line";
 }) {
-  const [n, set] = useState(initial);
+  const [chosen, set] = useInitial(initial);
   const [moves, setMoves] = useState(0);
   if (!items.length) return null;
+  // The list can get shorter than the tab that was chosen.
+  const n = Math.min(items.length - 1, Math.max(0, Math.round(chosen) || 0));
   const go = (i: number) => {
     const next = (i + items.length) % items.length;
     if (next === n) return;
@@ -1574,7 +1599,7 @@ export function FocusDial({
             style={cleanStyle({ "--tick": i } as CSSProperties)}
             d={i % 5 ? "M100 9v7" : "M100 6v14"}
             transform={`rotate(${6 * i} 100 100)`}
-            stroke={i < (60 * left) / duration ? accent : "#424740"}
+            stroke={i < (60 * left) / duration ? cleanPaint(accent) : "#424740"}
             strokeLinecap="round"
             strokeWidth={i % 5 ? 2 : 3}
           />
@@ -1600,7 +1625,7 @@ export function FocusDial({
                 r={1.45 - i * 0.04}
                 transform={`rotate(${-i * 1.5} 100 100)`}
                 opacity={1 - i / 24}
-                fill={accent}
+                fill={cleanPaint(accent)}
               />
             ))}
             <circle cx="100" cy="26" r="3" fill="white" />
@@ -1705,7 +1730,6 @@ export function PaletteFan({
         <span>{label}</span>
         <button
           type="button"
-          aria-live="polite"
           aria-label={"Copy " + colors[active]}
           onClick={async () => {
             try {
@@ -1719,6 +1743,9 @@ export function PaletteFan({
           {status === "Copied" ? status : colors[active] + " ⧉"}
         </button>
       </footer>
+      <span className="cu-said" role="status">
+        {status === "Copied" && status + " " + colors[active]}
+      </span>
       {status === "Select to copy" && (
         <small>
           {status} <code>{colors[active]}</code>
@@ -1744,7 +1771,7 @@ export function ImageReveal({
   initial?: number;
   onChange?: (value: number) => void;
 }) {
-  const [position, set] = useState(Math.min(100, Math.max(0, initial)));
+  const [position, set] = useInitial(Math.min(100, Math.max(0, initial)));
   return (
     <div
       {...motionProps("cu-revealphoto", common, {
@@ -1866,13 +1893,13 @@ export function TideMeter({
   onChange?: (count: number) => void;
 }) {
   const max = Math.max(1, Math.round(goal));
-  const [value, set] = useState(
-    Math.max(0, Math.min(max, Math.round(initial))),
-  );
+  const [value, set] = useInitial(Math.max(0, Math.round(initial) || 0));
   const count = Math.min(max, value);
   function step(by: number) {
-    set(count + by);
-    onChange?.(count + by);
+    const next = count + by;
+    if (next < 0 || next > max) return;
+    set(next);
+    onChange?.(next);
   }
   return (
     <div
@@ -1906,17 +1933,20 @@ export function TideMeter({
               />
             ))}
         </div>
-        <strong key={count} aria-live="polite">
-          {count}
-          <small> / {max}</small>
-        </strong>
+        {/* The box stays while its text is swapped, or nothing is read out. */}
+        <div aria-live="polite" aria-atomic="true">
+          <strong key={count}>
+            {count}
+            <small> / {max}</small>
+          </strong>
+        </div>
         <span>{label}</span>
       </div>
       <div>
         <button
           type="button"
           aria-label="Decrease"
-          disabled={!count}
+          aria-disabled={!count || undefined}
           onClick={() => step(-1)}
         >
           −
@@ -1924,7 +1954,7 @@ export function TideMeter({
         <button
           type="button"
           aria-label="Increase"
-          disabled={count === max}
+          aria-disabled={count === max || undefined}
           onClick={() => step(1)}
         >
           +
@@ -1944,7 +1974,9 @@ export function MoodGlass({
   initial?: number;
   onChange?: (score: number) => void;
 }) {
-  const [score, set] = useState(Math.max(1, Math.min(5, Math.round(initial))));
+  const [score, set] = useInitial(
+    Math.max(1, Math.min(5, Math.round(initial) || 1)),
+  );
   const moods = ["Awful", "Poor", "Okay", "Good", "Great"];
   const colors = ["#ff846c", "#ffad6c", "#ffdb74", "#8df2cc", "#b4b0ff"];
   return (
@@ -2044,6 +2076,8 @@ export function MeadowCard({
   const canvas = useRef<HTMLCanvasElement>(null);
   const cursor = useRef(-200);
   const speed = common.speed ?? 1;
+  // The canvas is only there once there are steps to show.
+  const planted = steps.length > 0;
   useEffect(() => {
     const node = canvas.current;
     const ctx = node?.getContext("2d");
@@ -2194,7 +2228,8 @@ export function MeadowCard({
       draw(performance.now());
       if (!reduced.matches) frame = requestAnimationFrame(loop);
     }
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
       visible = entry.isIntersecting;
       sync();
     });
@@ -2205,7 +2240,7 @@ export function MeadowCard({
       cancelAnimationFrame(frame);
       reduced.removeEventListener("change", sync);
     };
-  }, [kind, blooms, breeze, flowerColor, speed]);
+  }, [kind, blooms, breeze, flowerColor, speed, planted]);
   if (!steps.length) return null;
   return (
     <section

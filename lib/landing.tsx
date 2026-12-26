@@ -9,7 +9,7 @@ import {
 } from "react";
 import { ArrowRight, Zap, Palette, Shield, Sparkles } from "./glyphs.js";
 import { panelProps, quiet, type PanelProps } from "./panel.js";
-import { cleanStyle } from "./motion.js";
+import { cleanStyle, cleanPaint } from "./motion.js";
 
 // Stores the pointer position on an element for its glow and tilt.
 function track(el: HTMLElement, e: PointerEvent) {
@@ -173,7 +173,12 @@ export function Marquee({
               {[0, 1].map((copy) => (
                 <ul key={copy} aria-hidden={copy === 1 || row > 0}>
                   {[...order, ...order].map((item, i) => (
-                    <li className="cu-card" key={i}>
+                    <li
+                      className="cu-card"
+                      key={i}
+                      // The second round only fills the row.
+                      aria-hidden={i >= order.length || undefined}
+                    >
                       <i
                         aria-hidden="true"
                         style={cleanStyle({
@@ -227,7 +232,8 @@ export function NumberTicker({
     }
     setShown(false);
     let timer = 0;
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
       if (!entry.isIntersecting) return;
       timer = window.setTimeout(() => setShown(true), 60);
       observer.disconnect();
@@ -332,12 +338,19 @@ export function ScrollReveal({
       for (const row of rows) row.dataset.in = "true";
       return;
     }
+    // Half of a block has to be in view, or half of the list when the block is
+    // taller than that. A little less, as the browser rounds the share.
+    const enough = (el: HTMLElement) =>
+      0.49 * Math.min(1, box.current!.clientHeight / (el.offsetHeight || 1));
     const observer = new IntersectionObserver(
       (entries) => {
         let order = 0;
         for (const entry of entries) {
           const el = entry.target as HTMLElement;
-          if (entry.isIntersecting) {
+          const shown =
+            entry.isIntersecting && entry.intersectionRatio >= enough(el);
+          if (el.dataset.in === String(shown)) continue;
+          if (shown) {
             el.style.transitionDelay =
               (order++ * stagger) / (panel.speed || 1) + "s";
             el.dataset.in = "true";
@@ -348,7 +361,11 @@ export function ScrollReveal({
           }
         }
       },
-      { root: box.current, threshold: 0.5 },
+      {
+        root: box.current,
+        // 0.5, 0.25, 0.125 and so on, for blocks of any height.
+        threshold: [0, ...Array.from({ length: 10 }, (_, i) => 0.5 ** (i + 1))],
+      },
     );
     for (const row of rows) observer.observe(row);
     return () => observer.disconnect();
@@ -510,9 +527,10 @@ export function DotCounter({
     const id = setInterval(() => setN((v) => v + step), 2200);
     return () => clearInterval(id);
   }, [auto, step]);
-  const text = String(Math.max(0, Math.round(n)))
-    .padStart(digits, "0")
-    .slice(-digits);
+  // Only digits have dots, so no NaN and nothing that is written as 1e+21.
+  const shown = Math.min(1e15, Math.max(0, Math.round(n) || 0));
+  const width = Math.min(16, Math.max(1, Math.round(digits) || 1));
+  const text = String(shown).padStart(width, "0").slice(-width);
   return (
     <div
       {...panelProps("cu-dotcount", panel, {
@@ -521,11 +539,7 @@ export function DotCounter({
       } as CSSProperties)}
     >
       <small>{label}</small>
-      <div
-        className="cu-dotcount-row"
-        role="img"
-        aria-label={String(Math.round(n))}
-      >
+      <div className="cu-dotcount-row" role="img" aria-label={String(shown)}>
         {[...text].map((ch, k) => (
           <b key={k}>
             {dotRows[+ch].flatMap((row, y) =>
@@ -765,9 +779,10 @@ export function DitherShape({
     const dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = cv.height = Math.round(size * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const color = tint || getComputedStyle(cv).color;
-    const cell = dot * 1.5;
-    const n = Math.floor(size / cell);
+    // No finer than 160 dots across. A dot of 0 would never finish.
+    const cell = Math.max(1, size / 160, (dot || 0) * 1.5);
+    const grain = cell / 1.5;
+    const n = Math.floor(size / cell) || 0;
     const off = (size - n * cell) / 2;
     const hyp = Math.hypot;
     const torus = (a: number, b: number, c: number, R: number, r: number) =>
@@ -812,7 +827,8 @@ export function DitherShape({
       const ll = hyp(l0[0], l0[1], l0[2]);
       const light = l0.map((c) => c / ll);
       ctx.clearRect(0, 0, size, size);
-      ctx.fillStyle = color;
+      // Read each time, as the theme around it can change.
+      ctx.fillStyle = tint || getComputedStyle(cv).color;
       ctx.beginPath();
       for (let j = 0; j < n; j++)
         for (let i = 0; i < n; i++) {
@@ -856,7 +872,7 @@ export function DitherShape({
           const wrap = diff * 0.7 + 0.3;
           const b = 0.08 + 0.92 * wrap * wrap + 0.3 * Math.pow(1 - facing, 3);
           if (b <= bayer[(j & 3) * 4 + (i & 3)] / 16 + 0.03) continue;
-          const r = dot * 0.5 * (0.4 + 0.6 * Math.min(1, b));
+          const r = grain * 0.5 * (0.4 + 0.6 * Math.min(1, b));
           const cx = off + (i + 0.5) * cell,
             cyy = off + (j + 0.5) * cell;
           ctx.moveTo(cx + r, cyy);
@@ -876,10 +892,30 @@ export function DitherShape({
       draw();
       raf = requestAnimationFrame(loop);
     };
-    if (quiet()) draw();
-    else raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [shape, size, dot, tint, spin, panel.color, panel.tone]);
+    // Off the screen it stands still.
+    const seen = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      cancelAnimationFrame(raf);
+      if (!entry.isIntersecting) return;
+      if (quiet()) draw();
+      else raf = requestAnimationFrame(loop);
+    });
+    seen.observe(cv);
+    return () => {
+      seen.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [
+    shape,
+    size,
+    dot,
+    tint,
+    spin,
+    panel.color,
+    panel.tone,
+    panel.colorMode,
+    panel.material,
+  ]);
   return (
     <div {...panelProps("cu-dither cu-bare", panel)}>
       <canvas
@@ -939,6 +975,7 @@ export function NeedleField({
   const grid = useRef<HTMLDivElement>(null);
   const read = useRef<HTMLSpanElement>(null);
   const aim = useRef<{ x: number; y: number } | null>(null);
+  const wake = useRef<() => void>(() => {});
   useEffect(() => {
     const g = grid.current;
     if (!g) return;
@@ -956,7 +993,9 @@ export function NeedleField({
     const start = performance.now();
     let raf = 0;
     let lastRead = 0;
+    let visible = false;
     const paint = (now: number) => {
+      raf = 0;
       const w = g.clientWidth,
         h = g.clientHeight;
       let px = w / 2,
@@ -981,12 +1020,23 @@ export function NeedleField({
           Math.round((deg + 360) % 360),
         ).padStart(3, "0");
       }
-      if (!quiet() || aim.current) raf = requestAnimationFrame(paint);
+      if (!quiet() || aim.current) wake.current();
     };
-    raf = requestAnimationFrame(paint);
+    // Off the screen it stands still.
+    wake.current = () => {
+      if (visible) raf ||= requestAnimationFrame(paint);
+    };
+    const seen = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      visible = entry.isIntersecting;
+      wake.current();
+    });
+    seen.observe(g);
     return () => {
+      visible = false;
       cancelAnimationFrame(raf);
       watch.disconnect();
+      seen.disconnect();
     };
   }, [cols, rows, auto]);
   return (
@@ -995,8 +1045,14 @@ export function NeedleField({
         "--cu-cols": cols,
         "--cu-rows": rows,
       } as CSSProperties)}
-      onPointerMove={(e) => (aim.current = { x: e.clientX, y: e.clientY })}
-      onPointerLeave={() => (aim.current = null)}
+      onPointerMove={(e) => {
+        aim.current = { x: e.clientX, y: e.clientY };
+        wake.current();
+      }}
+      onPointerLeave={() => {
+        aim.current = null;
+        wake.current();
+      }}
     >
       <div className="cu-needles-top">
         <span>{label}</span>
@@ -1052,7 +1108,10 @@ export function SegmentRing({
     const id = requestAnimationFrame(() => setOn(true));
     return () => cancelAnimationFrame(id);
   }, []);
-  const total = items.reduce((a, b) => a + b.value, 0) || 1;
+  const amount = (value: number) =>
+    Number.isFinite(value) ? Math.max(0, value) : 0;
+  const total = items.reduce((sum, it) => sum + amount(it.value), 0);
+  const share = (value: number) => amount(value) / (total || 1);
   const r = 52 - thickness / 2;
   const C = 2 * Math.PI * r;
   let at = 0;
@@ -1064,9 +1123,12 @@ export function SegmentRing({
       <div className="cu-ring-chart">
         <svg viewBox="0 0 120 120" role="img" aria-label="Breakdown">
           {items.map((it, i) => {
-            const len = Math.max(0, (it.value / total) * C - gap);
+            const part = share(it.value) * C;
+            const len = Math.max(0, part - gap);
             const off = at;
-            at += (it.value / total) * C;
+            at += part;
+            // A piece of nothing would still show its round ends.
+            if (!part) return null;
             return (
               <circle
                 key={it.label}
@@ -1074,7 +1136,9 @@ export function SegmentRing({
                 cy="60"
                 r={r}
                 fill="none"
-                stroke={it.color ?? ringColors[i % ringColors.length]}
+                stroke={
+                  cleanPaint(it.color) ?? ringColors[i % ringColors.length]
+                }
                 strokeWidth={hot === i ? thickness + 3 : thickness}
                 strokeLinecap="round"
                 strokeDasharray={on ? len + " " + (C - len) : "0 " + C}
@@ -1090,7 +1154,9 @@ export function SegmentRing({
         </svg>
         <div className="cu-ring-mid">
           <strong>
-            {shown ? Math.round((shown.value / total) * 100) + "%" : total}
+            {shown
+              ? Math.round(share(shown.value) * 100) + "%"
+              : +total.toFixed(2)}
           </strong>
           <small>{shown ? shown.label : unit + " used"}</small>
         </div>

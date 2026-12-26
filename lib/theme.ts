@@ -17,7 +17,7 @@ const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
 
 /** Reads #rgb, #rrggbb or #rrggbbaa. */
 export function parseColor(input: string): [number, number, number, number] {
-  let h = input.trim().replace("#", "");
+  let h = input.trim().replace(/^#/, "");
   if (h.length === 3 || h.length === 4) h = [...h].map((c) => c + c).join("");
   if (!/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(h))
     throw new Error("Use a hex color such as #ff6a2b, got " + input);
@@ -89,7 +89,8 @@ export function fitContrast(color: string, against: string, min: number) {
   if (contrast(color, against) >= min) return color;
   const [r, g, b] = parseColor(color);
   const [h, s, l] = toHsl(r, g, b);
-  const lighter = luminance(against) < 0.2;
+  // Toward whichever end is further from the background.
+  const lighter = contrast("#ffffff", against) >= contrast("#000000", against);
   for (let i = 1; i <= 50; i++) {
     const next = fromHsl(h * 1, s, l + (lighter ? i : -i) * 0.02);
     if (contrast(next, against) >= min) return next;
@@ -145,6 +146,9 @@ function build(
   warnings: string[] = [],
 ): Theme {
   safeName(name);
+  // A list of selectors has to stay together when more is added to it.
+  const whole = (selector: string) =>
+    selector.includes(",") ? ":is(" + selector + ")" : selector;
   const tokens: ShapeTokens = {
     radius: radiusScale(shape.radius),
     font: shape.font,
@@ -164,18 +168,19 @@ function build(
     colors,
     warnings,
     vars,
-    css: (selector = '[data-cap-theme="' + name + '"]') =>
-      toCss(
-        selector + ", " + selector + ' [data-cap-mode="dark"]',
-        vars("dark"),
-      ) +
-      toCss(
-        selector +
-          '[data-cap-mode="light"], ' +
-          selector +
-          ' [data-cap-mode="light"]',
-        vars("light"),
-      ),
+    css: (selector = '[data-cap-theme="' + name + '"]') => {
+      const root = whole(selector);
+      return (
+        toCss(root + ", " + root + ' [data-cap-mode="dark"]', vars("dark")) +
+        toCss(
+          root +
+            '[data-cap-mode="light"], ' +
+            root +
+            ' [data-cap-mode="light"]',
+          vars("light"),
+        )
+      );
+    },
   };
 }
 
@@ -221,8 +226,10 @@ export function createTheme(
     tint?: number;
   } & Shape,
 ): Theme {
-  const { accent, name = "custom", tint = 0.5 } = options;
-  const [r, g, b] = parseColor(accent);
+  const { name = "custom", tint = 0.5 } = options;
+  const [r, g, b, a] = parseColor(options.accent);
+  // Written out in full, as a color without its # is not valid CSS.
+  const accent = hex(r, g, b, a);
   const [h, s] = toHsl(r, g, b);
   const sat = (0.05 + 0.16 * clamp(tint)) * clamp(s * 1.3 + 0.2);
   const warnings: string[] = [];
@@ -297,7 +304,18 @@ export type ThemeTarget = {
   target?: HTMLElement;
 };
 
-/** Switches a theme on for the page or for one element. */
+// What an element had before a theme was applied to it, and what it was given.
+type Setting = "capMode" | "capMaterial";
+const given = new WeakMap<
+  HTMLElement,
+  [key: Setting, before: string | undefined, now: string][]
+>();
+
+/**
+ * Switches a theme on for the page or for one element. Every call says it all:
+ * a mode or material that an earlier call set, and this one leaves out, goes
+ * back to what the element had before. null takes the theme off again.
+ */
 export function applyTheme(
   theme: string | Theme | null,
   options: ThemeTarget = {},
@@ -311,13 +329,25 @@ export function applyTheme(
   delete el.dataset.capVars;
   if (name && name !== "default") el.dataset.capTheme = name;
   else delete el.dataset.capTheme;
-  if (options.mode) el.dataset.capMode = options.mode;
+  for (const [key, before, now] of given.get(el) ?? [])
+    // Left alone when something else has changed it since.
+    if (el.dataset[key] === now)
+      if (before === undefined) delete el.dataset[key];
+      else el.dataset[key] = before;
+  const changes: [Setting, string | undefined, string][] = [];
+  const set = (key: Setting, value: string | undefined) => {
+    if (!value) return;
+    changes.push([key, el.dataset[key], value]);
+    el.dataset[key] = value;
+  };
+  set("capMode", options.mode);
   const material =
     options.material ??
     (typeof theme === "object" ? theme?.material : undefined);
-  if (material) el.dataset.capMaterial = material;
+  set("capMaterial", material);
+  given.set(el, changes);
   if (theme && typeof theme === "object") {
-    const vars = theme.vars(options.mode ?? "dark");
+    const vars = theme.vars(el.dataset.capMode === "light" ? "light" : "dark");
     for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
     el.dataset.capVars = Object.keys(vars).join(" ");
   }

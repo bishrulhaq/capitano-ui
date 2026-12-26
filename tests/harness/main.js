@@ -101,3 +101,10 @@ window.capHydrate = async (name, html) => {
   box.remove();
   return problems;
 };
+// The parts without a framework, for the same checks.
+window.capThemes = () =>
+  Promise.all([
+    import("../../package/theme.js"),
+    import("../../package/element.js"),
+    import("../../package/svelte.js"),
+  ]);

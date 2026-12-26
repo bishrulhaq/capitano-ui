@@ -1,7 +1,7 @@
 "use client";
 // Capitano Icons: each shape is drawn once on a 24 grid and painted four ways.
 import { useId, type SVGProps } from "react";
-import { cleanStyle } from "./motion.js";
+import { cleanStyle, cleanPaint } from "./motion.js";
 
 export type CapIconVariant =
   "plain" | "shaded" | "3d" | "duet" | "ascii" | "ascii-3d";
@@ -46,9 +46,12 @@ export const tilt = (
   y?: number,
 ) =>
   ({
+    // The style is the caller's own and stays as written.
     ...style,
-    ...(x === undefined ? {} : { "--cu-tilt-x": x + "deg" }),
-    ...(y === undefined ? {} : { "--cu-tilt-y": y + "deg" }),
+    ...cleanStyle({
+      ...(x === undefined ? {} : { "--cu-tilt-x": x + "deg" }),
+      ...(y === undefined ? {} : { "--cu-tilt-y": y + "deg" }),
+    }),
   }) as SVGProps<SVGSVGElement>["style"];
 
 export function Glyph({
@@ -72,8 +75,8 @@ export function Glyph({
   const id = useId();
   const rich = variant === "shaded" || variant === "3d";
   const pair = charms[charm ?? "sunset"];
-  const from = color ?? (rich || charm ? pair[0] : "currentColor");
-  const to = accent ?? (rich || charm ? pair[1] : "#d14309");
+  const from = cleanPaint(color) ?? (rich || charm ? pair[0] : "currentColor");
+  const to = cleanPaint(accent) ?? (rich || charm ? pair[1] : "#d14309");
   const paint = rich ? "url(#" + id + ")" : from;
   const path = (d: string | undefined, props: SVGProps<SVGPathElement>) =>
     d ? <path d={d} pathLength={draw ? 1 : undefined} {...props} /> : null;
@@ -91,7 +94,7 @@ export function Glyph({
       aria-label={label}
       aria-hidden={label ? undefined : true}
       {...rest}
-      style={cleanStyle(tilt(style, tiltX, tiltY))}
+      style={tilt(style, tiltX, tiltY)}
       className={className ? "cu-capicon " + className : "cu-capicon"}
       data-variant={variant}
       data-draw={draw}

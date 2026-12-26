@@ -8,7 +8,9 @@ const ticked = ref(true);
 <template>
   <Stack id="served" gap="m">
     <p id="before">Text</p>
-    <Button id="count" @click="count++"><b>Count {{ count }}</b></Button>
+    <Button id="count" @click="count++"
+      ><b>Count {{ count }}</b></Button
+    >
     <Checkbox v-model="ticked" label="Agree" />
   </Stack>
 </template>

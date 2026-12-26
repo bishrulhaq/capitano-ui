@@ -11,6 +11,15 @@
 [class^="cu-"] * {
   box-sizing: border-box;
 }
+/* Read out, but not shown. */
+.cu-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 /* Icons inside other components are drawn with this class too. */
 .cu-capicon {
   flex: none;
@@ -4806,10 +4815,10 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   box-shadow: var(--cap-m-sheen);
   transition: scale 0.2s;
 }
-.cu-tidemeter button:active {
+.cu-tidemeter button:not([aria-disabled="true"]):active {
   scale: 0.88;
 }
-.cu-tidemeter button:disabled {
+.cu-tidemeter button[aria-disabled="true"] {
   opacity: 0.45;
   cursor: default;
 }
@@ -6326,6 +6335,10 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   gap: 12px;
   color: color-mix(in srgb, currentColor 64%, transparent);
   font-size: 12.5px;
+}
+/* Kept while empty, so a screen reader hears an error that appears later. */
+.cu-input-foot[data-empty] {
+  position: absolute;
 }
 .cu-input-foot small {
   flex: none;

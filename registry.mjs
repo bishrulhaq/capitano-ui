@@ -163,8 +163,8 @@ const shared = {
     "DenseProps",
     "drawBloom",
   ],
-  WaveSlider: ["SliderProps", "Bars"],
-  TickSlider: ["SliderProps", "Bars"],
+  WaveSlider: ["SliderProps", "Bars", "useInitial"],
+  TickSlider: ["SliderProps", "Bars", "useInitial"],
   DotOrb: ["FieldProps", "Field"],
   ParticleWave: ["FieldProps", "Field"],
 };
@@ -184,6 +184,7 @@ for (const fn of functions.filter((f) =>
   collect(fn);
   const indicator = identifiers.has("Activity");
   const needed = [name, ...(indicator ? activity : shared[name] || [])];
+  if (identifiers.has("useInitial")) needed.push("useInitial");
   const declarations = ast.statements.filter(
     (s) => s.name && needed.includes(s.name.text),
   );
@@ -540,19 +541,15 @@ onBeforeUnmount(() => handle?.destroy());
   import { mountScene } from "./capitano-canvas.js";
   import "./${id}.css";
 
-  export let color = undefined;
-  export let reach = undefined;
-  export let speed = undefined;
-  export let density = undefined;
-  export let paused = false;
+  let { color, reach, speed, density, paused = $bindable(false) } = $props();
+  let canvas;
+  let handle;
 
-  function scene(node, options) {
-    const handle = mountScene(node, "${scene}", options);
-    return {
-      update: (next) => handle.update(next),
-      destroy: () => handle.destroy(),
-    };
-  }
+  $effect(() => {
+    handle = mountScene(canvas, "${scene}", {});
+    return () => handle.destroy();
+  });
+  $effect(() => handle.update({ color, reach, speed, density, paused }));
 </script>
 
 <button
@@ -560,13 +557,9 @@ onBeforeUnmount(() => handle?.destroy());
   type="button"
   aria-label="${label}"
   aria-pressed={paused}
-  on:click={() => (paused = !paused)}
+  onclick={() => (paused = !paused)}
 >
-  <canvas
-    use:scene={{ color, reach, speed, density, paused }}
-    aria-hidden="true"
-    width="540"
-    height="360"
+  <canvas bind:this={canvas} aria-hidden="true" width="540" height="360"
   ></canvas>
 </button>
 `;
@@ -619,23 +612,21 @@ onBeforeUnmount(() => handle?.destroy());
   import { mountField } from "./capitano-canvas.js";
   import "./${id}.css";
 
-  export let color = undefined;
-  export let reach = undefined;
-  export let dotSize = undefined;
-  export let amplitude = undefined;
-  export let speed = undefined;
+  let { color, reach, dotSize, amplitude, speed } = $props();
+  let canvas;
+  let handle;
 
-  function field(node, options) {
-    const handle = mountField(node, options);
-    return {
-      update: (next) => handle.update(next),
-      destroy: () => handle.destroy(),
-    };
-  }
+  $effect(() => {
+    handle = mountField(canvas, { orb: ${orb} });
+    return () => handle.destroy();
+  });
+  $effect(() =>
+    handle.update({ orb: ${orb}, color, reach, dotSize, amplitude, speed }),
+  );
 </script>
 
 <canvas
-  use:field={{ orb: ${orb}, color, reach, dotSize, amplitude, speed }}
+  bind:this={canvas}
   class="cu-field"
   aria-hidden="true"
   style="width: ${width}; max-height: 100%"

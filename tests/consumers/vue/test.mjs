@@ -38,7 +38,7 @@ export default async function (p, name) {
   assert.deepEqual([r.mode, r.material], ["light", "plain"]);
   assert.equal(r.blur, "none");
   assert.equal(r.bad, undefined, "unsafe name refused");
-  assert.match(String(r.err), /Theme names/);
+  assert.equal(r.err, undefined, "and the page goes on");
   assert.equal(
     await p.evaluate(() => document.querySelectorAll("style").length),
     0,
@@ -169,7 +169,7 @@ export default async function (p, name) {
   await p.evaluate(() => window.__canvas(1, false));
   await p.waitForTimeout(100);
   assert.equal(await p.locator("#pkg-ink").count(), 0);
-  assert.match(String(await p.evaluate(() => window.__err)), /Theme names/);
+  assert.equal(await p.evaluate(() => window.__err), undefined);
   await p.evaluate(() => window.__action.destroy());
   assert.equal(
     await p.evaluate(

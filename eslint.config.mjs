@@ -3,6 +3,7 @@
 import js from "@eslint/js";
 import globals from "globals";
 import hooks from "eslint-plugin-react-hooks";
+import svelte from "eslint-plugin-svelte";
 import ts from "typescript-eslint";
 
 export default ts.config(
@@ -11,8 +12,9 @@ export default ts.config(
   },
   js.configs.recommended,
   ...ts.configs.recommended,
+  ...svelte.configs.recommended,
   {
-    files: ["lib/**/*.{ts,tsx,js}"],
+    files: ["lib/**/*.{ts,tsx,js,svelte}"],
     languageOptions: { globals: globals.browser },
     plugins: { "react-hooks": hooks },
     rules: {

@@ -1,5 +1,5 @@
 // Design tokens: the values every component reads through CSS variables.
-import { unsafeCss } from "./motion.js";
+import { isSafeCss } from "./motion.js";
 
 export type Mode = "dark" | "light";
 
@@ -95,7 +95,7 @@ export function safeName(name: unknown): string {
 
 /** A single CSS value such as a color or a shadow. */
 export function safeValue(value: unknown, what = "value"): string {
-  if (typeof value !== "string" || value.length > 300 || unsafeCss.test(value))
+  if (typeof value !== "string" || !isSafeCss(value))
     throw new Error(
       "Not a safe CSS " + what + ": " + String(value).slice(0, 60),
     );
@@ -104,7 +104,11 @@ export function safeValue(value: unknown, what = "value"): string {
 
 /** A font stack: names, quotes and commas only. */
 export function safeFont(value: unknown): string {
-  if (typeof value !== "string" || !/^[\w\s,'"-]{1,200}$/.test(value))
+  if (
+    typeof value !== "string" ||
+    !/^[\w ,'"-]{1,200}$/.test(value) ||
+    !isSafeCss(value)
+  )
     throw new Error(
       "Use a plain font stack such as Inter, system-ui, sans-serif.",
     );

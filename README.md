@@ -297,7 +297,7 @@ const name = ref("");
 
 Good to know:
 
-- Vue 3.3 and Svelte 5.16 are the oldest versions that work. You do not need React.
+- Vue 3.3 and Svelte 5.16 are the oldest versions that work. You do not need React. To draw a component with a `bind:` on a server, use Svelte 5.32 or later.
 - Most components are the React ones, running on a copy of [Preact](https://preactjs.com) that is part of the package. The first one adds about 9 KB (gzip) to your app and the others share it.
 - With server rendering, those components are drawn in the browser. The server sends an empty place for them. Layout pieces are in the server's HTML in both frameworks.
 - To change a list, assign a new one when a chart or canvas should redraw.
@@ -354,7 +354,9 @@ import "capitano-ui/theme.css";
 </script>
 
 <div use:capLayout={{ piece: "stack", gap: "m", collapse: 480 }}>
-  <section use:capLayout={{ piece: "box", surface: true, pad: "l" }}>...</section>
+  <section use:capLayout={{ piece: "box", surface: true, pad: "l" }}>
+    ...
+  </section>
 </div>
 ```
 
@@ -391,7 +393,9 @@ Also `DotArea` and `DotRadial`. `app.use(CapitanoCharts)` registers all five cha
   import "capitano-ui/styles.css";
 </script>
 
-<div use:capDots={{ chart: "bars", data: [20, 30, 40], min: 15, max: 40 }}></div>
+<div
+  use:capDots={{ chart: "bars", data: [20, 30, 40], min: 15, max: 40 }}
+></div>
 <span use:capDots={{ chart: "readout", value: "7:21" }}></span>
 <canvas use:capVoice={{ listening: true, level: micLevel }}></canvas>
 ```
@@ -441,11 +445,15 @@ Publish only from the `package` directory. Betas go out under the `beta` tag: `n
 
 - `npm run test:unit` renders every component on the server from the built package, once with its defaults and once with hostile props (script text, `javascript:` addresses, CSS that tries to add a declaration), and checks that none of it reaches the markup.
 - `npm run test:browser` opens every component in Chrome, WebKit (Safari's engine) and Firefox on a bare test page (`tests/harness`) and fails on any page or console error. In Chrome it also runs an axe-core accessibility audit (WCAG 2.2 A and AA) in dark and light mode. Findings left as they are sit in the `known` list at the top of `browser-check.mjs`, each with its reason. `A11Y_REPORT=1` prints every finding.
-- `npm run test:consumers` runs `npm pack`, installs exactly what would be published into fresh Vue, Svelte, React (server rendering) and Tailwind projects and checks it there. The Vue and Svelte projects draw every component and test content, events and two-way values. Set `ANGULAR=1` to add an Angular project.
+- `npm run test:consumers` runs `npm pack`, installs exactly what would be published into fresh Vue, Svelte, React (server rendering) and Tailwind projects and checks it there. The Vue and Svelte projects draw every component, test content, events and two-way values, and check that wrong props are type errors. Set `ANGULAR=1` to add an Angular project.
 - `npm run test:size` checks the package against its size budget.
 - `npm test` runs all of them. `npm run lint` runs Prettier and ESLint.
 
 The keyboard and Studio checks for the gallery run from the website repository. See [THEMING.md](THEMING.md#tested).
+
+## Changes and security
+
+The [changelog](CHANGELOG.md) lists what changed in each version. Please report security problems in private, as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 

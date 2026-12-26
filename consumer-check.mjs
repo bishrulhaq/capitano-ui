@@ -1,5 +1,6 @@
 // Installs the packed library into real projects and checks it works there.
-//   node consumer-check.mjs              vue, svelte, react-ssr, tailwind3, tailwind4
+//   node consumer-check.mjs              vue, svelte, the oldest react, vue and
+//                                        svelte that work, react-ssr, tailwind3, tailwind4
 //   node consumer-check.mjs vue svelte   only these
 //   ANGULAR=1 node consumer-check.mjs    also creates an Angular project (slow)
 // Needs network access for npm and the Playwright browsers (chrome, webkit, firefox).
@@ -60,16 +61,45 @@ const served = (port) => {
 const css = (file) => readFileSync(file, "utf8");
 const consumers = {
   vue: {
-    deps: "vue@3 vite@6 @vitejs/plugin-vue@5",
+    deps: "vue@3 vite@6 @vitejs/plugin-vue@5 typescript@5 vue-tsc@3",
+    types: "npx vue-tsc --noEmit -p types",
     ...served(4701),
     prepare: "npx capitano-ui add ascii-knot dot-orb --vue",
     browser: true,
   },
   svelte: {
-    deps: "svelte@5 vite@6 @sveltejs/vite-plugin-svelte@5",
+    deps: "svelte@5 vite@6 @sveltejs/vite-plugin-svelte@5 typescript@5 svelte-check@4",
+    types:
+      "npx svelte-check --tsconfig types/tsconfig.json --threshold error --output machine",
     ...served(4702),
     prepare: "npx capitano-ui add grid-pulse particle-wave --svelte",
     browser: true,
+  },
+  // The lowest versions in the peer dependencies, in one browser.
+  "vue-oldest": {
+    from: "vue",
+    deps: "vue@3.3.0 vite@5 @vitejs/plugin-vue@5",
+    ...served(4704),
+    prepare: "npx capitano-ui add ascii-knot dot-orb --vue",
+    browser: ["chromium"],
+  },
+  "svelte-oldest": {
+    from: "svelte",
+    deps: "svelte@5.16.0 vite@6 @sveltejs/vite-plugin-svelte@5",
+    ...served(4705),
+    prepare: "npx capitano-ui add grid-pulse particle-wave --svelte",
+    // This Svelte cannot draw any component with a bind: on a server.
+    edit(dir) {
+      const file = join(dir, "src/Served.svelte");
+      const code = readFileSync(file, "utf8");
+      writeFileSync(file, code.replace("bind:checked", "checked"));
+    },
+    browser: ["chromium"],
+  },
+  "react-oldest": {
+    deps: "react@18.0.0 react-dom@18.0.0 vite@6",
+    ...vite(4706),
+    browser: ["chromium"],
   },
   "react-ssr": { deps: "react@19 react-dom@19", node: "ssr.mjs" },
   tailwind3: {
@@ -127,6 +157,7 @@ async function waitFor(url) {
 for (const name of names) {
   const spec = consumers[name];
   const dir = join(work, name);
+  const from = join(root, "tests/consumers", spec.from ?? name);
   let server;
   try {
     if (spec.angular) {
@@ -153,7 +184,7 @@ for (const name of names) {
       spec.port = 4703;
       spec.serve = "npx --yes http-server dist/app/browser -p 4703 -s";
     } else {
-      cpSync(join(root, "tests/consumers", name), dir, { recursive: true });
+      cpSync(from, dir, { recursive: true });
       writeFileSync(
         join(dir, "package.json"),
         JSON.stringify({
@@ -162,9 +193,12 @@ for (const name of names) {
           type: "module",
         }),
       );
+      spec.edit?.(dir);
       sh(`npm install --silent ${spec.deps} ${JSON.stringify(tarball)}`, dir);
       // The CLI writes copy-in files the project then builds like its own.
       if (spec.prepare) sh(spec.prepare, dir);
+      // Wrong props have to be errors for the people who use the package.
+      if (spec.types) sh(spec.types, dir);
       if (spec.build) sh(spec.build, dir);
     }
     if (spec.node) sh("node " + spec.node, dir);
@@ -176,12 +210,11 @@ for (const name of names) {
         detached: true,
       });
       await waitFor(`http://localhost:${spec.port}/`);
-      const test = (
-        await import(
-          pathToFileURL(join(root, "tests/consumers", name, "test.mjs"))
-        )
-      ).default;
+      const test = (await import(pathToFileURL(join(from, "test.mjs"))))
+        .default;
       for (const [engineName, engine, opts] of engines) {
+        if (spec.browser !== true && !spec.browser.includes(engineName))
+          continue;
         const browser = await engine.launch(opts);
         const page = await browser.newPage();
         await page.goto(`http://localhost:${spec.port}/`);
@@ -199,7 +232,7 @@ for (const name of names) {
       "FAIL ",
       name,
       "\n",
-      String(e.stderr || e.message)
+      String(e.stderr || e.stdout || e.message)
         .split("\n")
         .slice(0, 8)
         .join("\n"),

@@ -96,7 +96,7 @@ for (const name of needs)
         return start + (needs.has(from.slice(2)) ? `"${from}"` : `".${from}"`);
       }),
   );
-for (const name of ["bridge.js", "vue-part.js"])
+for (const name of ["attributes.js", "bridge.js", "vue-part.js"])
   copyFileSync(join(root, "lib/parts", name), join(parts, name));
 for (const name of [
   "Part.svelte",
@@ -249,6 +249,21 @@ for (const exported of checker.getExportsOfModule(
 const specText = (spec) => JSON.stringify(spec);
 const types = [
   "// " + note,
+  `/** Attributes that go onto the element of a component. */
+export type Attributes = {
+  id?: string;
+  title?: string;
+  role?: string;
+  tabindex?: number | string;
+  hidden?: boolean | "until-found";
+  dir?: "ltr" | "rtl" | "auto";
+  lang?: string;
+  inert?: boolean;
+  draggable?: boolean | "true" | "false";
+  translate?: "yes" | "no";
+  spellcheck?: boolean | "true" | "false";
+  accesskey?: string;
+};`,
   "/** What a prop that holds content takes. Each framework adds its own. */",
   ...components.map(
     ({ name, members }) =>
@@ -317,7 +332,11 @@ import type * as P from "./types.js";
 /** Text or a component. A function that returns h() counts as one. */
 export type VueContent = string | number | Component;
 type Part<Props, Slots extends string = never> = new () => {
-  $props: Props & AllowedComponentProps & ComponentCustomProps & VNodeProps & { id?: string };
+  $props: Props &
+    Omit<P.Attributes, keyof Props> &
+    AllowedComponentProps &
+    ComponentCustomProps &
+    VNodeProps;
   $slots: { [Name in Slots]?: () => any };
 };
 type Model<Value> = {
@@ -410,7 +429,6 @@ export * from "../svelte.js";
 /** Text or a snippet. */
 export type SvelteContent = string | number | Snippet;
 type Common = {
-  id?: string;
   class?: ClassValue;
   style?: string | Record<string, string | number>;
   [name: \`data-\${string}\`]: unknown;
@@ -425,6 +443,7 @@ type Lower<Props> = {
 type Part<Props, Bound extends string = ""> = Component<
   Props &
     Common &
+    Omit<P.Attributes, keyof Props> &
     Lower<Props> &
     Omit<DOMAttributes<HTMLElement>, keyof Lower<Props> | keyof Props | "children">,
   {},

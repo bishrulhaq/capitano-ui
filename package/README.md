@@ -74,7 +74,7 @@ Supply your own media URLs for `CardStack` and `GlassPlayer`.
 
 ## Vue and Svelte
 
-Every component is in all three frameworks, with the same names and props. You do not need React. Vue 3.3 and Svelte 5.16 are the oldest versions that work.
+Every component is in all three frameworks, with the same names and props. You do not need React. Vue 3.3 and Svelte 5.16 are the oldest versions that work. To draw a component with a `bind:` on a server, use Svelte 5.32 or later.
 
 ```vue
 <script setup>

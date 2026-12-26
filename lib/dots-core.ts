@@ -484,10 +484,13 @@ function dotAreaChart({
       title +
       ". " +
       values.length +
-      " values, from " +
-      dotShow(Math.min(...values, top)) +
-      " to " +
-      dotShow(Math.max(...values, low)),
+      " values" +
+      (values.length
+        ? ", from " +
+          dotShow(Math.min(...values)) +
+          " to " +
+          dotShow(Math.max(...values))
+        : ""),
   });
   return {
     tag: "div",
