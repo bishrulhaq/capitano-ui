@@ -2,7 +2,7 @@
 
 What changed in each version of `capitano-ui`. While it is in beta, names and props can still change between versions.
 
-## 0.1.0-beta.2 (not published yet)
+## 0.1.0-beta.2 (2026-12-27)
 
 ### Added
 

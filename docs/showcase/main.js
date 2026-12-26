@@ -1,5 +1,6 @@
 // The scenes behind the pictures in the README. Every one is made of the real
-// components from the built package. ?scene=charts&mode=light shows one.
+// components from the built package. ?scene=charts&mode=light shows one, and
+// mode=color shows it in color, for the page on npm.
 import { createElement as h, Fragment } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/geist";
@@ -8,12 +9,20 @@ import * as UI from "../../package/index.js";
 import mark from "../images/logo.svg";
 
 const query = new URLSearchParams(location.search);
-const mode = query.get("mode") === "light" ? "light" : "dark";
+const colorful = query.get("mode") === "color";
+// In color, light and dark tiles take turns.
+const bright = ["icons", "chat", "controls", "app"];
+const mode = (
+  colorful ? bright.includes(query.get("scene")) : query.get("mode") === "light"
+)
+  ? "light"
+  : "dark";
 document.documentElement.dataset.capMode = mode;
 
 const dark = mode === "dark";
 // Black and white is a theme like any other.
 const plain = UI.createTheme({ accent: dark ? "#ffffff" : "#111113", tint: 0 });
+const look = colorful ? undefined : "mono";
 
 const row = (...children) => h("div", { className: "row" }, ...children);
 const col = (...children) => h("div", { className: "col" }, ...children);
@@ -59,7 +68,15 @@ function planet(x, y) {
   return 0;
 }
 
-function Mosaic({ pattern, width, height, cell = 10, strength = 0.42, ink }) {
+function Mosaic({
+  pattern,
+  width,
+  height,
+  cell = 10,
+  strength = 0.42,
+  ink,
+  colors,
+}) {
   const draw = (canvas) => {
     if (!canvas) return;
     canvas.width = width * 2;
@@ -67,6 +84,13 @@ function Mosaic({ pattern, width, height, cell = 10, strength = 0.42, ink }) {
     const pen = canvas.getContext("2d");
     pen.scale(2, 2);
     pen.fillStyle = ink ?? (dark ? "#ffffff" : "#050506");
+    if (colorful && colors) {
+      const blend = pen.createLinearGradient(0, 0, width, height);
+      colors.forEach((color, i) =>
+        blend.addColorStop(i / (colors.length - 1), color),
+      );
+      pen.fillStyle = blend;
+    }
     for (let j = 0; j * cell < height; j++)
       for (let i = 0; i * cell < width; i++) {
         const x = ((i + 0.5) * cell * 2) / width - 1;
@@ -96,6 +120,7 @@ const TALL = 440;
 const scenes = {
   agents: {
     width: WIDE,
+    colors: ["#ff9a3d", "#d24bc0"],
     title: "Agents",
     note: "Shipmate / AgentSteps / NeuralMesh",
     pattern: patterns.rings,
@@ -126,6 +151,7 @@ const scenes = {
   },
   icons: {
     width: SLIM,
+    colors: ["#ffb02e", "#ff4f5e"],
     title: "Icons",
     note: "CapIcon",
     pattern: patterns.scatter,
@@ -144,8 +170,8 @@ const scenes = {
               ...(variant === "plain"
                 ? {}
                 : {
-                    color: dark ? "#ffffff" : "#3c3c42",
-                    accent: dark ? "#77777f" : "#0b0b0d",
+                    color: colorful ? "#ff8a2b" : dark ? "#ffffff" : "#3c3c42",
+                    accent: colorful ? "#c23bb0" : dark ? "#77777f" : "#0b0b0d",
                   }),
             }),
           ),
@@ -154,6 +180,7 @@ const scenes = {
   },
   chat: {
     width: SLIM,
+    colors: ["#4da3ff", "#8b5cff"],
     title: "Chat",
     note: "StreamMessage / PromptBox",
     pattern: patterns.stream,
@@ -170,6 +197,7 @@ const scenes = {
   },
   charts: {
     width: WIDE,
+    colors: ["#2fd6a0", "#3aa0ff"],
     title: "Charts",
     note: "DotArea / DotBars / DotGauge",
     pattern: patterns.skyline,
@@ -189,6 +217,7 @@ const scenes = {
   },
   controls: {
     width: WIDE,
+    colors: ["#ff5a7a", "#ffb13d"],
     title: "Controls",
     note: "FocusDial / DialKnob / TideMeter",
     pattern: patterns.burst,
@@ -196,13 +225,16 @@ const scenes = {
       h(
         "div",
         { className: "row", style: { gap: 44 } },
-        h(UI.FocusDial, { accent: dark ? "#ffffff" : "#d9d9de" }),
+        h(UI.FocusDial, {
+          accent: colorful ? "#ff9a3d" : dark ? "#ffffff" : "#d9d9de",
+        }),
         h(UI.DialKnob),
         h(UI.TideMeter),
       ),
   },
   glass: {
     width: SLIM,
+    colors: ["#8b5cff", "#ff5aa8"],
     title: "Glass",
     note: "GlassFolder / LiquidToast",
     pattern: patterns.terrain,
@@ -221,13 +253,19 @@ const scenes = {
         h(UI.LiquidToast, {
           title: "Anchor dropped",
           detail: "Lisbon harbor",
-          tint: "#8a8a92",
+          tint: colorful ? "#a06bff" : "#8a8a92",
         }),
       ),
   },
-  themes: { width: SLIM, title: "Themes", note: "Theme / createTheme" },
+  themes: {
+    width: SLIM,
+    colors: ["#ff9a3d", "#8b5cff"],
+    title: "Themes",
+    note: "Theme / createTheme",
+  },
   app: {
     width: WIDE,
+    colors: ["#37c8e8", "#6a6bff"],
     title: "App",
     note: "CommandMenu / SegmentRing / Accordion",
     pattern: patterns.stairs,
@@ -260,8 +298,14 @@ const scenes = {
 function Half({ side }) {
   const night = side === "dark";
   const theme = UI.createTheme({
-    accent: night ? "#ffffff" : "#111113",
-    tint: 0,
+    accent: colorful
+      ? night
+        ? "#ff9a3d"
+        : "#7a4dff"
+      : night
+        ? "#ffffff"
+        : "#111113",
+    ...(colorful ? {} : { tint: 0 }),
   });
   return h(
     UI.Theme,
@@ -276,7 +320,8 @@ function Half({ side }) {
       width: SLIM / 2,
       height: TALL - 52,
       ink: night ? "#ffffff" : "#050506",
-      strength: 0.4,
+      colors: night ? ["#ff9a3d", "#ff4f5e"] : ["#4da3ff", "#8b5cff"],
+      strength: colorful ? 0.8 : 0.4,
     }),
     h(UI.Shipmate, { look: "matrix", shape: "helm", state: "idle", size: 92 }),
     h(UI.Button, null, "Set sail"),
@@ -285,14 +330,24 @@ function Half({ side }) {
   );
 }
 
-function Tile({ width, title, note, pattern, strength, body }) {
+function Tile({ width, title, note, pattern, strength = 0.42, colors, body }) {
   return h(
     UI.Theme,
-    { theme: plain, mode },
+    {
+      theme: colorful ? UI.createTheme({ accent: colors[0] }) : plain,
+      mode,
+    },
     h(
       "div",
-      { id: "tile", className: "mono", style: { width, height: TALL } },
-      pattern && h(Mosaic, { pattern, strength, width, height: TALL }),
+      { id: "tile", className: look, style: { width, height: TALL } },
+      pattern &&
+        h(Mosaic, {
+          pattern,
+          strength: colorful ? min(1, strength * 1.7) : strength,
+          colors,
+          width,
+          height: TALL,
+        }),
       body
         ? h(
             "div",
@@ -319,7 +374,14 @@ function Hero({ width, height }) {
   return h(
     "div",
     { id: "tile", style: { width, height } },
-    h(Mosaic, { pattern: planet, width, height, cell: 10, strength: 1 }),
+    h(Mosaic, {
+      pattern: planet,
+      width,
+      height,
+      cell: 10,
+      strength: 1,
+      colors: ["#4da3ff", "#8b5cff", "#d24bc0", "#ff5a3c", "#ffc24a"],
+    }),
     h(
       "div",
       { className: "hero" },
@@ -331,13 +393,18 @@ function Hero({ width, height }) {
 }
 
 // Four drawings side by side, for the moving picture.
-const reel = ["ThinkingBloom", "AsciiKnot", "DotOrb", "AsciiDonut"];
+const reel = {
+  ThinkingBloom: "#ff9a3d",
+  AsciiKnot: "#ff7ae6",
+  DotOrb: "#4da3ff",
+  AsciiDonut: "#5dffc4",
+};
 function Motion() {
   return h(
     "div",
     {
       id: "tile",
-      className: "mono",
+      className: look,
       style: { width: 960, height: 260, background: "#050506" },
     },
     h(
@@ -350,11 +417,11 @@ function Motion() {
           placeItems: "center",
         },
       },
-      reel.map((name) =>
+      Object.entries(reel).map(([name, color]) =>
         h(
           "div",
           { key: name, style: { width: 230 } },
-          h(UI[name], { color: "#ffffff" }),
+          h(UI[name], { color: colorful ? color : "#ffffff" }),
         ),
       ),
     ),

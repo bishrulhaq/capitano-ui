@@ -1,6 +1,7 @@
 // Draws the pictures in the README from the built components.
 //   npm run library && node docs/images.mjs
 //   ONLY=hero,charts node docs/images.mjs   only these
+//   MODES=color node docs/images.mjs        only the ones in color, for npm
 // Needs Chrome, and cwebp and img2webp from libwebp (brew install webp).
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -74,11 +75,11 @@ async function still(scene, mode) {
 
 // The page clock is stepped by hand, so every frame is the same distance
 // apart. The last frames fade into the first ones to close the loop.
-async function motion() {
+async function motion(mode) {
   const step = 50;
   const count = 80;
   const fade = 16;
-  const { page, url } = await open("motion", "dark", 1.5);
+  const { page, url } = await open("motion", mode, 1.5);
   await page.clock.install();
   await page.goto(url);
   await page.clock.runFor(1500);
@@ -116,7 +117,7 @@ async function motion() {
         },
         [shots[count + i], shots[i], (i + 1) / (fade + 1)],
       );
-    const file = join(work, "frame" + String(i).padStart(3, "0") + ".png");
+    const file = join(work, mode + String(i).padStart(3, "0") + ".png");
     writeFileSync(file, Buffer.from(frame, "base64"));
     files.push(file);
   }
@@ -125,7 +126,10 @@ async function motion() {
     ...options,
     ...["-d", String(step)],
     ...files,
-    ...["-o", join(images, "motion.webp")],
+    ...[
+      "-o",
+      join(images, mode === "color" ? "motion-color.webp" : "motion.webp"),
+    ],
   ]);
 }
 
@@ -136,15 +140,17 @@ try {
   await page.close();
   const only = process.env.ONLY?.split(",");
   const wanted = (name) => !only || only.includes(name);
-  const queue = ["hero", ...names].filter(wanted).flatMap((scene) => [
-    [scene, "dark"],
-    [scene, "light"],
-  ]);
+  const modes = process.env.MODES?.split(",") ?? ["dark", "light", "color"];
+  const queue = ["hero", ...names]
+    .filter(wanted)
+    .flatMap((scene) => modes.map((mode) => [scene, mode]));
   const worker = async () => {
     while (queue.length) await still(...queue.shift());
   };
   await Promise.all([
-    wanted("motion") && motion(),
+    ...["dark", "color"]
+      .filter((mode) => wanted("motion") && modes.includes(mode))
+      .map(motion),
     worker(),
     worker(),
     worker(),

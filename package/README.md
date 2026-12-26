@@ -1,6 +1,15 @@
 <h1 align="center">
-  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/hero-light.webp" width="98.5%" alt="Capitano UI: animated, themeable components for React, Vue and Svelte"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/hero-color.webp" width="98.5%" alt="Capitano UI: animated, themeable components for React, Vue and Svelte"></a>
 </h1>
+
+<p align="center">
+  <img alt="React 18 or later" src="https://img.shields.io/badge/React-18%2B-087ea4?style=flat-square&logo=react&logoColor=white">
+  <img alt="Vue 3.3 or later" src="https://img.shields.io/badge/Vue-3.3%2B-2f9e6e?style=flat-square&logo=vuedotjs&logoColor=white">
+  <img alt="Svelte 5.16 or later" src="https://img.shields.io/badge/Svelte-5.16%2B-ff3e00?style=flat-square&logo=svelte&logoColor=white">
+  <img alt="Types included" src="https://img.shields.io/badge/Types-included-3178c6?style=flat-square&logo=typescript&logoColor=white">
+  <a href="https://github.com/bishrulhaq/capitano-ui/actions/workflows/ci.yml"><img alt="Test status" src="https://img.shields.io/github/actions/workflow/status/bishrulhaq/capitano-ui/ci.yml?branch=main&style=flat-square&label=tests"></a>
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b43fb0?style=flat-square">
+</p>
 
 <p align="center">
   <a href="https://github.com/bishrulhaq/capitano-ui">GitHub</a> &nbsp;·&nbsp;
@@ -12,22 +21,22 @@
 Over 100 animated components for chat, agents, dashboards and landing pages, with 320 icons, dot-matrix charts and a theme system. Written in TypeScript, with no runtime dependencies beyond your framework.
 
 <p align="center">
-  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/agents-light.webp" width="61.6%" alt="Agents: three Shipmate avatars, agent steps and thinking signals"></a>
-  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/icons-light.webp" width="36.5%" alt="Icons: one set drawn plain, duet, shaded and 3D"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/agents-color.webp" width="61.6%" alt="Agents: three Shipmate avatars, agent steps and thinking signals"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/icons-color.webp" width="36.5%" alt="Icons: one set drawn plain, duet, shaded and 3D"></a>
   <br>
-  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/chat-light.webp" width="36.5%" alt="Chat: a streamed reply and a prompt box"></a>
-  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/charts-light.webp" width="61.6%" alt="Charts: dot-matrix area, bars and gauge"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/chat-color.webp" width="36.5%" alt="Chat: a streamed reply and a prompt box"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/charts-color.webp" width="61.6%" alt="Charts: dot-matrix area, bars and gauge"></a>
   <br>
-  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/controls-light.webp" width="61.6%" alt="Controls: a focus timer, a dial and a water meter"></a>
-  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/glass-light.webp" width="36.5%" alt="Glass: a folder and a toast over a mosaic"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/controls-color.webp" width="61.6%" alt="Controls: a focus timer, a dial and a water meter"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/glass-color.webp" width="36.5%" alt="Glass: a folder and a toast over a mosaic"></a>
   <br>
-  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/themes-light.webp" width="36.5%" alt="Themes: the same parts in dark and light"></a>
-  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/app-light.webp" width="61.6%" alt="App: a command menu, a ring chart and an accordion"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/themes-color.webp" width="36.5%" alt="Themes: the same parts in dark and light"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/app-color.webp" width="61.6%" alt="App: a command menu, a ring chart and an accordion"></a>
   <br>
-  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/motion.webp" width="98.5%" alt="ThinkingBloom, AsciiKnot, DotOrb and AsciiDonut moving side by side"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/motion-color.webp" width="98.5%" alt="ThinkingBloom, AsciiKnot, DotOrb and AsciiDonut moving side by side"></a>
 </p>
 
-The pictures are made from the real components, in a black and white theme with a gray filter. The components come in color.
+<p align="center"><sub>Every picture is made from the real components, in dark and light mode.</sub></p>
 
 ## Install
 
