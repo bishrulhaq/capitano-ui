@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/capitano-ui"><img alt="npm beta version" src="https://img.shields.io/npm/v/capitano-ui/beta?style=flat-square&label=npm&labelColor=0b0b0d&color=3a3a40"></a>
-  <a href="https://github.com/bishrulhaq/capitano-ui/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/bishrulhaq/capitano-ui/ci.yml?branch=main&style=flat-square&label=checks&labelColor=0b0b0d"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/bishrulhaq/capitano-ui/ci.yml?branch=main&style=flat-square&label=tests&labelColor=0b0b0d"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/capitano-ui?style=flat-square&labelColor=0b0b0d&color=3a3a40"></a>
   <a href="https://www.npmjs.com/package/capitano-ui"><img alt="Types included" src="https://img.shields.io/npm/types/capitano-ui?style=flat-square&labelColor=0b0b0d&color=3a3a40"></a>
 </p>
