@@ -52,12 +52,12 @@ export default ts.config(
     },
   },
   {
-    files: ["*.mjs", "package/cli.mjs", "tests/**/*.mjs"],
+    files: ["*.mjs", "docs/*.mjs", "package/cli.mjs", "tests/**/*.mjs"],
     // The checks run in Node and pass functions into the browser page.
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
-    files: ["tests/harness/*.js"],
+    files: ["tests/harness/*.js", "docs/showcase/*.js"],
     languageOptions: { globals: globals.browser },
   },
 );

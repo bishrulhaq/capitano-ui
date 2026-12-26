@@ -1,24 +1,119 @@
-# Capitano UI
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
+    <img src="docs/images/hero-light.webp" width="98.5%" alt="Capitano UI: animated, themeable components for React, Vue and Svelte">
+  </picture>
+</p>
 
-Animated, themeable React components in TypeScript, with layout pieces, charts, icons and a theme system. Plain HTML, Vue and Svelte can use the same tokens and layout classes through `capitano-ui/theme.css`.
+<p align="center">
+  <a href="https://www.npmjs.com/package/capitano-ui"><img alt="npm beta version" src="https://img.shields.io/npm/v/capitano-ui/beta?style=flat-square&label=npm&labelColor=0b0b0d&color=3a3a40"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/bishrulhaq/capitano-ui/ci.yml?branch=main&style=flat-square&label=checks&labelColor=0b0b0d"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/capitano-ui?style=flat-square&labelColor=0b0b0d&color=3a3a40"></a>
+  <a href="https://www.npmjs.com/package/capitano-ui"><img alt="Types included" src="https://img.shields.io/npm/types/capitano-ui?style=flat-square&labelColor=0b0b0d&color=3a3a40"></a>
+</p>
 
-This repository is the library source. The gallery website that shows every component lives in a separate repository and includes this one as a git submodule.
+<p align="center">
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#whats-inside">What's inside</a> &nbsp;·&nbsp;
+  <a href="#vue-svelte-and-plain-javascript">Vue and Svelte</a> &nbsp;·&nbsp;
+  <a href="THEMING.md">Theming</a> &nbsp;·&nbsp;
+  <a href="#development">Development</a>
+</p>
 
-- `lib/` is the component source and stylesheet.
-- `package/` is what gets published. `package.json`, `cli.mjs` and `README.md` there are written by hand; everything else is built.
-- `registry.mjs` builds the copy-in sources used by `npx capitano-ui add <component>`.
-- `tests/consumers/` are real Vue, Svelte, React, Tailwind and Angular projects that install the packed library.
+Over 100 animated components for chat, agents, dashboards and landing pages, with 320 icons, dot-matrix charts and a theme system. Written in TypeScript, with no runtime dependencies beyond your framework.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/agents-dark.webp">
+    <img src="docs/images/agents-light.webp" width="61.6%" alt="Agents: three Shipmate avatars, agent steps and thinking signals">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/icons-dark.webp">
+    <img src="docs/images/icons-light.webp" width="36.5%" alt="Icons: one set drawn plain, duet, shaded and 3D">
+  </picture>
+  <br>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/chat-dark.webp">
+    <img src="docs/images/chat-light.webp" width="36.5%" alt="Chat: a streamed reply and a prompt box">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/charts-dark.webp">
+    <img src="docs/images/charts-light.webp" width="61.6%" alt="Charts: dot-matrix area, bars and gauge">
+  </picture>
+  <br>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/controls-dark.webp">
+    <img src="docs/images/controls-light.webp" width="61.6%" alt="Controls: a focus timer, a dial and a water meter">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/glass-dark.webp">
+    <img src="docs/images/glass-light.webp" width="36.5%" alt="Glass: a folder and a toast over a mosaic">
+  </picture>
+  <br>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/themes-dark.webp">
+    <img src="docs/images/themes-light.webp" width="36.5%" alt="Themes: the same parts in dark and light">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-dark.webp">
+    <img src="docs/images/app-light.webp" width="61.6%" alt="App: a command menu, a ring chart and an accordion">
+  </picture>
+  <br>
+  <img src="docs/images/motion.webp" width="98.5%" alt="ThinkingBloom, AsciiKnot, DotOrb and AsciiDonut moving side by side">
+</p>
+
+<p align="center"><sub>Every picture is made from the real components. They come in color: these use a black and white theme and a gray filter.</sub></p>
+
+## Quick start
 
 ```sh
-npm ci
-npm run library          # build ./package
-npm run test:consumers   # install the packed library into real projects and check it
-npm pack ./package       # the installable tarball
+npm install capitano-ui@beta
 ```
 
-Publish only from the `package` directory. Betas go out under the `beta` tag.
+```tsx
+"use client";
+import { Shipmate, PromptBox } from "capitano-ui";
+import "capitano-ui/styles.css";
 
-Released under the [MIT license](LICENSE).
+export default function Chat() {
+  return (
+    <>
+      <Shipmate
+        look="matrix"
+        shape="helm"
+        state="listening"
+        label="Assistant"
+      />
+      <PromptBox onSend={(text) => console.log(text)} />
+    </>
+  );
+}
+```
+
+Or copy a component's source into your project and make it yours:
+
+```sh
+npx capitano-ui@beta add dot-gauge
+```
+
+> [!NOTE]
+> This is a beta. Names and props can still change between versions.
+
+## What's inside
+
+| Area     | Components                                                                                |
+| -------- | ----------------------------------------------------------------------------------------- |
+| Agents   | `Shipmate`, `AgentSteps`, `ThoughtHalo`, `PixelMind`, `NeuralMesh`, `OrbitTrace` and more |
+| Chat     | `PromptBox`, `StreamMessage`, `ReasoningTrace`, `ToolCall`, `CodeBlock`, `VoiceDots`      |
+| App      | `CommandMenu`, `Modal`, `ToastStack`, `SelectMenu`, `Accordion`, `Tooltip` and more       |
+| Controls | `Button`, `TextField`, `Checkbox`, `FocusDial`, `DialKnob`, `WaveSlider` and more         |
+| Charts   | `DotArea`, `DotBars`, `DotGauge`, `DotRadial`, `DotReadout`, `SegmentRing`                |
+| Glass    | `GlassFolder`, `GlassPlayer`, `GlassWeather`, `GlassDock`, `LiquidToast`                  |
+| Landing  | `BentoGrid`, `Marquee`, `NumberTicker`, `ScrollReveal`, `SpotlightCard` and more          |
+| Canvas   | `AsciiKnot`, `AsciiGlobe`, `DotOrb`, `ThinkingBloom`, `StarWarp`, `AuroraVeil` and more   |
+| Layout   | `Stack`, `Grid`, `Split`, `Box`, `Text`, `Divider`, `Spacer`                              |
+
+React has everything. Vue and Svelte have the canvas drawings, the charts, `Shipmate`, `VoiceDots`, the layout pieces and the theme layer.
 
 ## Motion and style props
 
@@ -265,7 +360,26 @@ npx capitano-ui list --vue               # what has a Vue version
 
 Colors, radius, font, speed and surface material come from CSS variables. Switch a whole page with `data-cap-theme`, `data-cap-mode` and `data-cap-material`, build a theme from one color with `createTheme`, or use `<Theme>` and `applyTheme`. Plain HTML, Vue and Svelte can use `capitano-ui/theme.css`, the `cap-*` utility classes or the `<cap-theme>` element, and Tailwind gets a preset. See [THEMING.md](THEMING.md) for the token list, materials, contrast rules, security notes and examples.
 
-## Testing
+## Development
+
+This repository is the library source. The gallery website lives in a separate repository.
+
+- `lib/` is the component source and stylesheet.
+- `package/` is what gets published. `package.json`, `cli.mjs`, `README.md` and the license files there are written by hand; everything else is built.
+- `registry.mjs` builds the copy-in sources used by `npx capitano-ui add <component>`.
+- `tests/consumers/` are real Vue, Svelte, React, Tailwind and Angular projects that install the packed library.
+- `docs/images.mjs` draws the pictures above from the built components.
+
+```sh
+npm ci
+npm run library          # build ./package
+npm test                 # every check
+npm pack ./package       # the installable tarball
+```
+
+Publish only from the `package` directory. Betas go out under the `beta` tag: `npm publish ./package --tag beta`.
+
+### Testing
 
 - `npm run test:unit` renders every component on the server from the built package, once with its defaults and once with hostile props (script text, `javascript:` addresses, CSS that tries to add a declaration), and checks that none of it reaches the markup.
 - `npm run test:browser` opens every component in Chrome, WebKit (Safari's engine) and Firefox on a bare test page (`tests/harness`) and fails on any page or console error. In Chrome it also runs an axe-core accessibility audit (WCAG 2.2 A and AA) in dark and light mode. Findings left as they are sit in the `known` list at the top of `browser-check.mjs`, each with its reason. `A11Y_REPORT=1` prints every finding.
@@ -274,3 +388,7 @@ Colors, radius, font, speed and surface material come from CSS variables. Switch
 - `npm test` runs all of them. `npm run lint` runs Prettier and ESLint.
 
 The keyboard and Studio checks for the gallery run from the website repository. See [THEMING.md](THEMING.md#tested).
+
+## License
+
+[MIT](LICENSE), © 2026 Bishrul Haq. A few icon drawings come from Lucide and Feather; their licenses are in [THIRD-PARTY-NOTICES.txt](package/THIRD-PARTY-NOTICES.txt).
