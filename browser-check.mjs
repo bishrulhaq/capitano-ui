@@ -150,6 +150,32 @@ const behave = async () => {
   result.folderCount =
     view.box.querySelector("em").textContent.trim() === "1 / 1 files";
   view.remove();
+
+  // In a parent that is as wide as its content, a panel's share of that width
+  // is less than the panel needs. It must still hold everything inside it.
+  for (const [name, props] of [
+    ["DotCounter", { digits: 6, auto: false }],
+    ["VoiceDots", {}],
+    ["SlidingTabs", { items: ["Day", "Week", "Month"] }],
+  ]) {
+    view = window.capMount(name);
+    view.box.style.width = "max-content";
+    view.render(props);
+    await until(() => view.box.firstElementChild);
+    const panel = view.box.firstElementChild;
+    const edge = panel.getBoundingClientRect();
+    result[name + "Holds"] = [...panel.querySelectorAll("b, button")].every(
+      (el) => {
+        const box = el.getBoundingClientRect();
+        return (
+          el.scrollWidth <= el.clientWidth + 1 &&
+          box.left >= edge.left - 1 &&
+          box.right <= edge.right + 1
+        );
+      },
+    );
+    view.remove();
+  }
   return result;
 };
 // Runs in the page with reduced motion on: everything shows at once, and the
