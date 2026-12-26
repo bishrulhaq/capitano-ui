@@ -71,18 +71,31 @@ window.capMount = (name) => {
     },
   };
 };
+// Effects run once React has taken over the markup, however slow the machine.
+function Ready({ done, children }) {
+  useEffect(done, [done]);
+  return children;
+}
 window.capHydrate = async (name, html) => {
   const box = holder();
   box.innerHTML = html;
   const problems = [];
   const log = console.error;
   console.error = (...parts) => problems.push(parts.join(" ").slice(-900));
-  const react = hydrateRoot(
-    box,
-    h(StrictMode, null, h(UI[name], fixtures[name])),
-    { onRecoverableError: (e) => problems.push(String(e.message)) },
-  );
-  await new Promise((done) => setTimeout(done, 40));
+  let react;
+  const ready = new Promise((resolve) => {
+    const done = () => resolve(true);
+    react = hydrateRoot(
+      box,
+      h(StrictMode, null, h(Ready, { done }, h(UI[name], fixtures[name]))),
+      { onRecoverableError: (e) => problems.push(String(e.message)) },
+    );
+  });
+  const late = new Promise((resolve) => setTimeout(resolve, 10000, false));
+  if (!(await Promise.race([ready, late])))
+    problems.push("React did not take over the markup in 10 seconds");
+  // React reports what it had to repair just after that.
+  await new Promise((resolve) => setTimeout(resolve, 40));
   react.unmount();
   console.error = log;
   box.remove();
