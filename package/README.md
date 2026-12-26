@@ -74,29 +74,48 @@ Supply your own media URLs for `CardStack` and `GlassPlayer`.
 
 ## Vue and Svelte
 
-Both have the canvas drawings, the charts, `Shipmate`, `VoiceDots`, the layout pieces and the theme layer. The other components are React only for now.
+Every component is in all three frameworks, with the same names and props. You do not need React. Vue 3.3 and Svelte 5.16 are the oldest versions that work.
 
 ```vue
 <script setup>
-import { DotGauge, Shipmate } from "capitano-ui/vue";
+import { ref } from "vue";
+import { Button, Modal, TextField } from "capitano-ui/vue";
 import "capitano-ui/styles.css";
+
+const name = ref("");
 </script>
 
 <template>
-  <Shipmate look="holo" state="done" />
-  <DotGauge :value="81" caption="Ready to train" />
+  <TextField v-model="name" label="Name" />
+  <Button variant="soft" @click="save">
+    <template #icon><SaveIcon /></template>
+    Save
+  </Button>
+  <Modal trigger="Delete" title="Delete it?" @confirm="remove">
+    <p>This cannot be undone.</p>
+  </Modal>
 </template>
 ```
 
 ```svelte
 <script>
-  import { capMate, capDots } from "capitano-ui/svelte";
+  import { Button, Modal, TextField } from "capitano-ui/svelte";
   import "capitano-ui/styles.css";
+
+  let name = $state("");
 </script>
 
-<span use:capMate={{ look: "holo", state: "done" }}></span>
-<div use:capDots={{ chart: "gauge", value: 81 }}></div>
+<TextField bind:value={name} label="Name" />
+<Button variant="soft" onclick={save}>
+  {#snippet icon()}<SaveIcon />{/snippet}
+  Save
+</Button>
+<Modal trigger="Delete" title="Delete it?" onConfirm={remove}>
+  <p>This cannot be undone.</p>
+</Modal>
 ```
+
+Content goes in slots or snippets, and `v-model` or `bind:value` works wherever there is a value. In Vue the theme wrapper is called `CapTheme`. Most components run on a small copy of Preact that is part of the package: the first one adds about 9 KB (gzip) and the others share it. With server rendering they are drawn in the browser. The [full guide](https://github.com/bishrulhaq/capitano-ui#vue-svelte-and-plain-javascript) has the details.
 
 ## Theming
 

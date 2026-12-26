@@ -2146,6 +2146,10 @@ button:hover > .cu-glyph[data-animate][data-trigger="hover"] > span {
   min-height: 32px;
   border-radius: 8px;
 }
+.cu-trace-head button:last-child {
+  min-width: 24px;
+  justify-content: center;
+}
 .cu-trace-head button:first-child {
   flex: 1;
   font-weight: 560;

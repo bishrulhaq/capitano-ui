@@ -39,9 +39,11 @@ function run() {
         id +
           " has no " +
           framework +
-          " version yet. Run capitano-ui list --" +
+          " source to copy. Import it from capitano-ui/" +
           framework +
-          ".",
+          " instead, or run capitano-ui list --" +
+          framework +
+          " to see what can be copied.",
       );
     const { source, style } = registry[id];
     if (framework === "react") files.set(join(dir, id + ".tsx"), source);

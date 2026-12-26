@@ -286,7 +286,7 @@ Both give `bg-cap-surface`, `text-cap-muted`, `bg-cap-accent/20`, `border-cap-li
 
 ## Vue, Svelte, Angular and plain HTML
 
-The components in this library are React. The theme layer has no React in it, so the same themes, modes, materials, tokens, utility classes and Tailwind preset work everywhere.
+Every component is in `capitano-ui/vue` and `capitano-ui/svelte` too; the [README](README.md#vue-svelte-and-plain-javascript) shows how to use them. The theme layer has no framework in it, so the same themes, modes, materials, tokens, utility classes and Tailwind preset work everywhere.
 
 Shared by every framework:
 
@@ -337,8 +337,6 @@ document.querySelector("cap-theme").theme = createTheme({ accent: "#ff6a2b" });
 In Vue, add `isCustomElement: (tag) => tag === "cap-theme"` to the compiler options if you use the element instead of `<CapTheme>`.
 
 Import the functions from **`capitano-ui/core`**, not from `capitano-ui`. The main entry also loads the React components, and a Vue, Svelte or Angular build will fail to find `react`. `capitano-ui/core`, `capitano-ui/vue`, `capitano-ui/svelte`, `capitano-ui/element` and `capitano-ui/theme.css` never load React.
-
-**Not done:** Vue or Svelte versions of the components themselves (Glass Player, Prompt Box and so on). Those are separate implementations of about 100 components. The theme layer is the part that is shared.
 
 ## Security
 
@@ -391,10 +389,6 @@ Resolution order, strongest first: a component prop (`color`, `radius`), the nea
 - `glass` blurs and `plain` does not,
 - the Theme Switcher sets the three attributes.
 
-## Not included yet
-
-- Vue and Svelte versions of most components. The theme layer, the layout classes and the 13 canvas components already work in them.
-
 ## Tested
 
 The gallery checks run from the website repository, which includes this library as a submodule. The consumer checks run from either one:
@@ -410,8 +404,8 @@ ANGULAR=1 npm run test:consumers   # also creates an Angular project (slow, down
 
 | Project | What is checked |
 |---|---|
-| Vue 3 + Vite | `<CapTheme>` follows its props, unsafe names are refused, the Svelte action works and cleans up, bundle has no React |
-| Svelte 5 + Vite | `use:capTheme` updates and cleans up, `<cap-theme>` works, no errors |
+| Vue 3 + Vite | `<CapTheme>` follows its props, unsafe names are refused, the Svelte action works and cleans up; every component draws, with slots, events and `v-model` |
+| Svelte 5 + Vite | `use:capTheme` updates and cleans up, `<cap-theme>` works; every component draws, with snippets, events and `bind:` |
 | Angular 19 | `<cap-theme>` with bindings, a theme object set as a property, unsafe attributes ignored |
 | React server rendering | importing and rendering on the server touches no `window`, unsafe names throw, all exports load |
 | Tailwind v3 and v4 | the preset and variants compile, no `NaN` |

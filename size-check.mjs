@@ -16,13 +16,13 @@ const gz = (text) => gzipSync(text).length;
 const file = (name) => gz(readFileSync(join(pkg, name)));
 
 // What a bundler keeps when an app imports these names and nothing else.
-async function bundle(names) {
+async function bundle(names, from = "index.js") {
   const work = mkdtempSync(join(tmpdir(), "cap-size-"));
   try {
     const entry = join(work, "entry.js");
     writeFileSync(
       entry,
-      `export { ${names.join(", ")} } from ${JSON.stringify(join(pkg, "index.js"))};\n`,
+      `export { ${names.join(", ")} } from ${JSON.stringify(join(pkg, from))};\n`,
     );
     const result = await build({
       configFile: false,
@@ -33,7 +33,7 @@ async function bundle(names) {
         minify: true,
         lib: { entry, formats: ["es"], fileName: "out" },
         rollupOptions: {
-          external: ["react", "react/jsx-runtime", "react-dom"],
+          external: ["react", "react/jsx-runtime", "react-dom", "vue"],
         },
       },
     });
@@ -57,6 +57,12 @@ const sizes = {
     "Badge",
   ]),
   "app using GlassPlayer": await bundle(["GlassPlayer"]),
+  "Vue app using Shipmate": await bundle(["Shipmate"], "vue.js"),
+  "Vue app using Button": await bundle(["Button"], "vue.js"),
+  "Vue app using Button, TextField, Badge": await bundle(
+    ["Button", "TextField", "Badge"],
+    "vue.js",
+  ),
 };
 
 const budgetFile = join(root, "size-budget.json");

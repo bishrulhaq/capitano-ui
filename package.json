@@ -5,12 +5,12 @@
   "type": "module",
   "description": "Source of the capitano-ui component library. The published package is built into ./package.",
   "scripts": {
-    "library": "tsc lib/index.tsx lib/core.ts --jsx react-jsx --declaration --outDir package --target es2020 --module esnext --moduleResolution bundler --strict --skipLibCheck && cp lib/styles.css lib/tailwind.js lib/tailwind.css lib/vue.js lib/vue.d.ts lib/svelte.js lib/svelte.d.ts package/ && node registry.mjs",
+    "library": "tsc lib/index.tsx lib/core.ts --jsx react-jsx --declaration --outDir package --target es2020 --module esnext --moduleResolution bundler --strict --skipLibCheck && cp lib/styles.css lib/tailwind.js lib/tailwind.css lib/vue.js lib/vue.d.ts lib/svelte.js lib/svelte.d.ts package/ && node registry.mjs && node parts.mjs",
     "build": "npm run library",
     "test:consumers": "npm run library && node consumer-check.mjs",
     "test": "npm run test:unit && node size-check.mjs && node browser-check.mjs && node consumer-check.mjs",
-    "format": "prettier --write \"lib/**/*.{ts,tsx,js,css}\" \"*.{mjs,json}\" package/cli.mjs \"tests/*.mjs\" \"tests/unit/*.mjs\" \"tests/harness/*.{js,html}\" docs/images.mjs \"docs/showcase/*.{js,html}\"",
-    "lint": "prettier --check \"lib/**/*.{ts,tsx,js,css}\" \"*.{mjs,json}\" package/cli.mjs \"tests/*.mjs\" \"tests/unit/*.mjs\" \"tests/harness/*.{js,html}\" docs/images.mjs \"docs/showcase/*.{js,html}\" && eslint . --max-warnings 11",
+    "format": "prettier --write \"lib/**/*.{ts,tsx,js,css}\" \"*.{mjs,json}\" package/cli.mjs \"tests/*.mjs\" \"tests/consumers/**/*.mjs\" \"tests/unit/*.mjs\" \"tests/harness/*.{js,html}\" docs/images.mjs \"docs/showcase/*.{js,html}\"",
+    "lint": "prettier --check \"lib/**/*.{ts,tsx,js,css}\" \"*.{mjs,json}\" package/cli.mjs \"tests/*.mjs\" \"tests/consumers/**/*.mjs\" \"tests/unit/*.mjs\" \"tests/harness/*.{js,html}\" docs/images.mjs \"docs/showcase/*.{js,html}\" && eslint . --max-warnings 11",
     "test:unit": "npm run library && node --test \"tests/unit/*.test.mjs\"",
     "test:browser": "npm run library && node browser-check.mjs",
     "test:size": "npm run library && node size-check.mjs"
@@ -25,6 +25,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "playwright": "^1.66.0",
+    "preact": "^11.3.0",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

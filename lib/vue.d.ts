@@ -139,3 +139,5 @@ export declare const Spacer: DefineComponent<{ size?: Space }>;
 /** Registers CapStack, CapGrid, CapSplit, CapBox, CapText, CapDivider and CapSpacer. */
 export declare const CapitanoLayout: Plugin;
 export default CapitanoTheme;
+
+export * from "./parts/vue.js";

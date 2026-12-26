@@ -113,7 +113,7 @@ npx capitano-ui@beta add dot-gauge
 | Canvas   | `AsciiKnot`, `AsciiGlobe`, `DotOrb`, `ThinkingBloom`, `StarWarp`, `AuroraVeil` and more   |
 | Layout   | `Stack`, `Grid`, `Split`, `Box`, `Text`, `Divider`, `Spacer`                              |
 
-React has everything. Vue and Svelte have the canvas drawings, the charts, `Shipmate`, `VoiceDots`, the layout pieces and the theme layer.
+All of them work in React, Vue and Svelte. The canvas drawings, the charts, `Shipmate`, the layout pieces and the theme layer also work in plain JavaScript.
 
 ## Motion and style props
 
@@ -164,14 +164,14 @@ import { Shipmate } from "capitano-ui";
 
 It is one inline SVG with no images, so it is sharp at any size and renders on the server. Eyes grow as it shrinks, so a 24 pixel avatar still has a face. It holds still when the visitor asks for less motion; the face and the badge still show the state. Screen readers hear the label, the state and the badge, for example "Assistant, thinking, 3 new".
 
-Vue gets the same component and Svelte an action; both draw from the same framework-free code as React:
+Vue and Svelte get the same component, drawn from the same framework-free code as React:
 
 ```vue
 <Shipmate look="holo" :state="state" :badge="unread" follow />
 ```
 
 ```svelte
-<span use:capMate={{ look: "matrix", state, badge: unread, follow: true }}></span>
+<Shipmate look="matrix" {state} badge={unread} follow />
 ```
 
 In plain JavaScript, `mountMate(element, options)` from `capitano-ui/core` does the same.
@@ -246,7 +246,66 @@ Spacing is six steps (`xs`, `s`, `m`, `l`, `xl`, `2xl`). Put `data-cap-density="
 
 ## Vue, Svelte and plain JavaScript
 
-It is one package with an entry per framework. The canvas drawings are written once in `capitano-ui/core` and each framework only mounts them, so they look the same everywhere.
+It is one package with an entry per framework, and every component is in all three with the same names and props.
+
+```vue
+<script setup>
+import { ref } from "vue";
+import { Button, Modal, TextField } from "capitano-ui/vue";
+import "capitano-ui/styles.css";
+
+const name = ref("");
+</script>
+
+<template>
+  <TextField v-model="name" label="Name" />
+  <Button variant="soft" @click="save">
+    <template #icon><SaveIcon /></template>
+    Save
+  </Button>
+  <Modal trigger="Delete" title="Delete it?" @confirm="remove">
+    <p>This cannot be undone.</p>
+  </Modal>
+</template>
+```
+
+```svelte
+<script>
+  import { Button, Modal, TextField } from "capitano-ui/svelte";
+  import "capitano-ui/styles.css";
+
+  let name = $state("");
+</script>
+
+<TextField bind:value={name} label="Name" />
+<Button variant="soft" onclick={save}>
+  {#snippet icon()}<SaveIcon />{/snippet}
+  Save
+</Button>
+<Modal trigger="Delete" title="Delete it?" onConfirm={remove}>
+  <p>This cannot be undone.</p>
+</Modal>
+```
+
+|                     | Vue                                | Svelte                                         |
+| ------------------- | ---------------------------------- | ---------------------------------------------- |
+| Content             | slots: default, `#icon`, `#prefix` | children and snippets: `icon`, `prefix`        |
+| Events              | `@click`, `@select`, `@confirm`    | `onclick`, `onSelect`, `onConfirm`             |
+| Two-way value       | `v-model`                          | `bind:value`, and `bind:checked` on `Checkbox` |
+| Content inside data | a component, `icon: SaveIcon`      | a snippet, `icon: saveIcon`                    |
+| Theme wrapper       | `CapTheme`                         | `Theme`                                        |
+
+Good to know:
+
+- Vue 3.3 and Svelte 5.16 are the oldest versions that work. You do not need React.
+- Most components are the React ones, running on a copy of [Preact](https://preactjs.com) that is part of the package. The first one adds about 9 KB (gzip) to your app and the others share it.
+- With server rendering, those components are drawn in the browser. The server sends an empty place for them. Layout pieces are in the server's HTML in both frameworks.
+- To change a list, assign a new one when a chart or canvas should redraw.
+- In Svelte, `capitano-ui/svelte/Button.svelte` imports a single file, which starts faster in development.
+
+### Without a component
+
+The canvas drawings are written once in `capitano-ui/core` and each framework only mounts them, so they look the same everywhere. In Vue they also take `v-model:paused`. In Svelte they come as actions as well, for a canvas of your own:
 
 ```vue
 <script setup>
@@ -270,7 +329,7 @@ import "capitano-ui/styles.css";
 <canvas use:capField={{ orb: true }}></canvas>
 ```
 
-The layout pieces come the same way. Vue gets components, Svelte gets one action, and both produce exactly the markup the React pieces do, with every value checked first:
+The layout pieces come the same way, with every value checked first. In Svelte, use the components or the `capLayout` action:
 
 ```vue
 <script setup>
@@ -341,15 +400,13 @@ Also `DotArea` and `DotRadial`. `app.use(CapitanoCharts)` registers all five cha
 
 In plain JavaScript, `mountDots(element, "bars", options)` and `mountVoice(canvas, options)` from `capitano-ui/core` do the same and return `update` and `destroy`. `dotChart("bars", options)` returns the chart as a tree of plain objects if you want to draw it yourself.
 
-Available in every framework today: `AsciiKnot`, `AsciiTerrain`, `ThinkingBloom`, `AsciiDonut`, `AsciiRain`, `AsciiGlobe`, `AsciiRipple`, `StarWarp`, `AuroraVeil`, `OrbitSwarm`, `GridPulse`, `DotOrb`, `ParticleWave`, `VoiceDots`, `DotReadout`, `DotArea`, `DotBars`, `DotGauge`, `DotRadial` and `Shipmate`, plus the theme layer and the layout pieces. The other components are React only for now.
-
-The CLI copies a component into your project in the framework you ask for:
+The CLI copies a component into your project to edit. React has the source of every component. For Vue and Svelte it covers the canvas drawings; import the others from the package.
 
 ```sh
 npx capitano-ui add ascii-knot           # React
 npx capitano-ui add ascii-knot --vue
 npx capitano-ui add ascii-knot --svelte
-npx capitano-ui list --vue               # what has a Vue version
+npx capitano-ui list --vue               # what can be copied for Vue
 ```
 
 ## Capitano Icons
@@ -367,6 +424,7 @@ This repository is the library source. The gallery website lives in a separate r
 - `lib/` is the component source and stylesheet.
 - `package/` is what gets published. `package.json`, `cli.mjs`, `README.md` and the license files there are written by hand; everything else is built.
 - `registry.mjs` builds the copy-in sources used by `npx capitano-ui add <component>`.
+- `parts.mjs` and `lib/parts/` make the Vue and Svelte components from the React ones. Props, slots, events and types are read from the TypeScript source, so nothing is listed by hand.
 - `tests/consumers/` are real Vue, Svelte, React, Tailwind and Angular projects that install the packed library.
 - `docs/images.mjs` draws the pictures above from the built components.
 
@@ -383,7 +441,7 @@ Publish only from the `package` directory. Betas go out under the `beta` tag: `n
 
 - `npm run test:unit` renders every component on the server from the built package, once with its defaults and once with hostile props (script text, `javascript:` addresses, CSS that tries to add a declaration), and checks that none of it reaches the markup.
 - `npm run test:browser` opens every component in Chrome, WebKit (Safari's engine) and Firefox on a bare test page (`tests/harness`) and fails on any page or console error. In Chrome it also runs an axe-core accessibility audit (WCAG 2.2 A and AA) in dark and light mode. Findings left as they are sit in the `known` list at the top of `browser-check.mjs`, each with its reason. `A11Y_REPORT=1` prints every finding.
-- `npm run test:consumers` runs `npm pack`, installs exactly what would be published into fresh Vue, Svelte, React (server rendering) and Tailwind projects and checks it there. Set `ANGULAR=1` to add an Angular project.
+- `npm run test:consumers` runs `npm pack`, installs exactly what would be published into fresh Vue, Svelte, React (server rendering) and Tailwind projects and checks it there. The Vue and Svelte projects draw every component and test content, events and two-way values. Set `ANGULAR=1` to add an Angular project.
 - `npm run test:size` checks the package against its size budget.
 - `npm test` runs all of them. `npm run lint` runs Prettier and ESLint.
 

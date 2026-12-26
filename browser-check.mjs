@@ -22,6 +22,9 @@ const axe = readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
   "utf8",
 );
+// Parts that only show up after a while. The audit waits for them, so what it
+// finds does not depend on how fast the machine is.
+const late = { ReasoningTrace: '[aria-label="Run again"]' };
 const report = !!process.env.A11Y_REPORT;
 const port = Number(process.env.PORT ?? 5183);
 
@@ -295,6 +298,7 @@ try {
           await page.waitForTimeout(250);
           await page.evaluate(settle);
         }
+        if (late[name]) await page.waitForSelector(late[name]);
         await page.evaluate(axe);
         const result = await page.evaluate(() =>
           window.axe.run(document.getElementById("root"), {

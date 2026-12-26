@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { checkDots } from "../dots.mjs";
 import { checkMate } from "../mate.mjs";
+import { checkParts } from "../parts.mjs";
 export default async function (p, name) {
   await p.waitForSelector("#v1");
   const read = () =>
@@ -176,4 +177,5 @@ export default async function (p, name) {
     ),
     undefined,
   );
+  await checkParts(p, name);
 }

@@ -48,17 +48,26 @@ const vite = (port) => ({
   serve: `npx vite preview --port ${port} --strictPort`,
   port,
 });
+// Vue and Svelte also build a server version of the page, for ssr.mjs.
+const served = (port) => {
+  const spec = vite(port);
+  return {
+    ...spec,
+    build: spec.build + " && npx vite build --ssr src/ssr.js --outDir server",
+    node: "ssr.mjs",
+  };
+};
 const css = (file) => readFileSync(file, "utf8");
 const consumers = {
   vue: {
     deps: "vue@3 vite@6 @vitejs/plugin-vue@5",
-    ...vite(4701),
+    ...served(4701),
     prepare: "npx capitano-ui add ascii-knot dot-orb --vue",
     browser: true,
   },
   svelte: {
     deps: "svelte@5 vite@6 @sveltejs/vite-plugin-svelte@5",
-    ...vite(4702),
+    ...served(4702),
     prepare: "npx capitano-ui add grid-pulse particle-wave --svelte",
     browser: true,
   },
