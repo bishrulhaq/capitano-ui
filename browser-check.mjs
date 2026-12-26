@@ -151,6 +151,20 @@ const behave = async () => {
     view.box.querySelector("em").textContent.trim() === "1 / 1 files";
   view.remove();
 
+  // The filled part of a slider takes the color of the theme it is in.
+  for (const name of ["WaveSlider", "TickSlider"]) {
+    view = window.capMount(name);
+    view.box.dataset.capTheme = "mint";
+    view.render({ initial: 50 });
+    await until(() => view.box.querySelector("i"));
+    const probe = view.box.appendChild(document.createElement("p"));
+    probe.style.background = "var(--cap-accent)";
+    result[name + "Theme"] =
+      getComputedStyle(view.box.querySelector("i")).backgroundColor ===
+      getComputedStyle(probe).backgroundColor;
+    view.remove();
+  }
+
   // In a parent that is as wide as its content, a panel's share of that width
   // is less than the panel needs. It must still hold everything inside it.
   for (const [name, props] of [

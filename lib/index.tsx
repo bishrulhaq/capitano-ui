@@ -231,7 +231,10 @@ function Bars({
                 height: wave
                   ? +(12 + peak * Math.exp(-170 * dist * dist)).toFixed(2)
                   : 32,
-                background: dist <= 0 ? "var(--cu-accent,#ff632e)" : undefined,
+                background:
+                  dist <= 0
+                    ? "var(--cu-accent, var(--cap-accent, #ff632e))"
+                    : undefined,
               })}
             />
           );
