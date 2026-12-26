@@ -1,12 +1,45 @@
-# Capitano UI
+<h1 align="center">
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/hero-light.webp" width="98.5%" alt="Capitano UI: animated, themeable components for React, Vue and Svelte"></a>
+</h1>
 
-Animated React components written in TypeScript. Requires React 18+ and nothing else. Import the stylesheet once in your app.
+<p align="center">
+  <a href="https://github.com/bishrulhaq/capitano-ui">GitHub</a> &nbsp;·&nbsp;
+  <a href="https://github.com/bishrulhaq/capitano-ui/blob/main/README.md#whats-inside">Components</a> &nbsp;·&nbsp;
+  <a href="https://github.com/bishrulhaq/capitano-ui/blob/main/THEMING.md">Theming</a> &nbsp;·&nbsp;
+  <a href="https://github.com/bishrulhaq/capitano-ui/issues">Issues</a>
+</p>
+
+Over 100 animated components for chat, agents, dashboards and landing pages, with 320 icons, dot-matrix charts and a theme system. Written in TypeScript, with no runtime dependencies beyond your framework.
+
+<p align="center">
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/agents-light.webp" width="61.6%" alt="Agents: three Shipmate avatars, agent steps and thinking signals"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/icons-light.webp" width="36.5%" alt="Icons: one set drawn plain, duet, shaded and 3D"></a>
+  <br>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/chat-light.webp" width="36.5%" alt="Chat: a streamed reply and a prompt box"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/charts-light.webp" width="61.6%" alt="Charts: dot-matrix area, bars and gauge"></a>
+  <br>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/controls-light.webp" width="61.6%" alt="Controls: a focus timer, a dial and a water meter"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/glass-light.webp" width="36.5%" alt="Glass: a folder and a toast over a mosaic"></a>
+  <br>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/themes-light.webp" width="36.5%" alt="Themes: the same parts in dark and light"></a>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/app-light.webp" width="61.6%" alt="App: a command menu, a ring chart and an accordion"></a>
+  <br>
+  <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/motion.webp" width="98.5%" alt="ThinkingBloom, AsciiKnot, DotOrb and AsciiDonut moving side by side"></a>
+</p>
+
+The pictures are made from the real components, in a black and white theme with a gray filter. The components come in color.
+
+## Install
 
 ```sh
 npm install capitano-ui@beta
 ```
 
-This is a beta: names and props can still change between versions.
+React needs version 18 or later. This is a beta: names and props can still change between versions.
+
+## Quick start
+
+Import the stylesheet once in your app, then use any component by name.
 
 ```tsx
 "use client";
@@ -23,9 +56,60 @@ export function Controls() {
 }
 ```
 
-Run `npx capitano-ui list` for every component. Among them are AsciiKnot, AsciiTerrain, CipherText, ThinkingBloom, GlassDock, PrismPass, GlassWeather, CardStack, GlassFolder, GlassPlayer, Bookshelf, WaveSlider, TickSlider, MorphSwitch, SlidingTabs, RippleButton, FlipText, DotOrb and ParticleWave. Import named exports from the package root. Supply your own media URLs for CardStack and GlassPlayer.
+## What's inside
 
-Set `--cu-accent` on an ancestor to change the highlight color. Set `--cu-inverse` for the text on the selected tab. Use the color prop to customize each canvas. Reduced motion is respected automatically.
+| Area     | Components                                                                                |
+| -------- | ----------------------------------------------------------------------------------------- |
+| Agents   | `Shipmate`, `AgentSteps`, `ThoughtHalo`, `PixelMind`, `NeuralMesh`, `OrbitTrace` and more |
+| Chat     | `PromptBox`, `StreamMessage`, `ReasoningTrace`, `ToolCall`, `CodeBlock`, `VoiceDots`      |
+| App      | `CommandMenu`, `Modal`, `ToastStack`, `SelectMenu`, `Accordion`, `Tooltip` and more       |
+| Controls | `Button`, `TextField`, `Checkbox`, `FocusDial`, `DialKnob`, `WaveSlider` and more         |
+| Charts   | `DotArea`, `DotBars`, `DotGauge`, `DotRadial`, `DotReadout`, `SegmentRing`                |
+| Glass    | `GlassFolder`, `GlassPlayer`, `GlassWeather`, `GlassDock`, `LiquidToast`                  |
+| Landing  | `BentoGrid`, `Marquee`, `NumberTicker`, `ScrollReveal`, `SpotlightCard` and more          |
+| Canvas   | `AsciiKnot`, `AsciiGlobe`, `DotOrb`, `ThinkingBloom`, `StarWarp`, `AuroraVeil` and more   |
+| Layout   | `Stack`, `Grid`, `Split`, `Box`, `Text`, `Divider`, `Spacer`                              |
+
+Supply your own media URLs for `CardStack` and `GlassPlayer`.
+
+## Vue and Svelte
+
+Both have the canvas drawings, the charts, `Shipmate`, `VoiceDots`, the layout pieces and the theme layer. The other components are React only for now.
+
+```vue
+<script setup>
+import { DotGauge, Shipmate } from "capitano-ui/vue";
+import "capitano-ui/styles.css";
+</script>
+
+<template>
+  <Shipmate look="holo" state="done" />
+  <DotGauge :value="81" caption="Ready to train" />
+</template>
+```
+
+```svelte
+<script>
+  import { capMate, capDots } from "capitano-ui/svelte";
+  import "capitano-ui/styles.css";
+</script>
+
+<span use:capMate={{ look: "holo", state: "done" }}></span>
+<div use:capDots={{ chart: "gauge", value: 81 }}></div>
+```
+
+## Theming
+
+Five built-in themes, dark and light modes and five surface materials. Set them on any element, or build a theme from one color:
+
+```tsx
+import { createTheme, applyTheme } from "capitano-ui";
+
+const brand = createTheme({ name: "brand", accent: "#ff6a2b" });
+applyTheme(brand, { mode: "dark", material: "glass" });
+```
+
+Set `--cu-accent` on an ancestor to change the highlight color. Set `--cu-inverse` for the text on the selected tab. Use the color prop to customize each canvas. Reduced motion is respected automatically. The [theming guide](https://github.com/bishrulhaq/capitano-ui/blob/main/THEMING.md) has the full list of tokens.
 
 ## Editable source
 
