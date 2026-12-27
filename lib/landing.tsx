@@ -369,7 +369,7 @@ export function ScrollReveal({
     );
     for (const row of rows) observer.observe(row);
     return () => observer.disconnect();
-  }, [blocks.length, effect, stagger, once]);
+  }, [blocks.length, effect, stagger, once, panel.speed]);
   return (
     <div {...panelProps("cu-reveal", panel)} data-effect={effect}>
       <strong>{heading}</strong>
@@ -686,13 +686,13 @@ export function FrostFolder({
   // The list can get shorter later.
   const count = Math.min(added, max);
   const [beat, setBeat] = useState(0);
-  const next = () => {
-    setCount((c) => (c >= max ? 0 : c + 1));
+  const next = (limit: number) => {
+    setCount((c) => (c >= limit ? 0 : c + 1));
     setBeat((b) => b + 1);
   };
   useEffect(() => {
     if (!auto || quiet()) return;
-    const id = setInterval(next, 2600);
+    const id = setInterval(() => next(max), 2600);
     return () => clearInterval(id);
   }, [auto, max]);
   return (
@@ -703,7 +703,7 @@ export function FrostFolder({
       tabIndex={0}
       aria-label={name + ", " + count + " files. Add a file."}
       onClick={() => {
-        next();
+        next(max);
         onAdd?.(count >= max ? 0 : count + 1);
       }}
       onKeyDown={(e) => {

@@ -45,7 +45,7 @@ export function mountMate(
   }
   draw(options);
   return {
-    update: (next) => draw((next ?? {}) as MateOptions),
+    update: (next) => draw(next ?? {}),
     destroy: () => undo(),
   };
 }

@@ -20,6 +20,21 @@ import {
 import { panelProps, quiet, type PanelProps } from "./panel.js";
 import { cleanStyle } from "./motion.js";
 
+/** Copies text and says so for a moment. */
+function useCopy() {
+  const [copied, setCopied] = useState(false);
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return [copied, copy] as const;
+}
+
 export function PromptBox({
   placeholder = "Ask anything",
   suggestions = ["Summarize this", "Draft a reply", "Find the bug"],
@@ -61,7 +76,7 @@ export function PromptBox({
       (replyTime * 1000) / (panel.speed || 1),
     );
     return () => clearTimeout(timer);
-  }, [working]);
+  }, [working, replyTime, panel.speed]);
   function send() {
     if (active) {
       setWorking(false);
@@ -244,7 +259,7 @@ export function StreamMessage({
 }) {
   const words = text.split(/\s+/).filter(Boolean);
   const [run, setRun] = useState(0);
-  const [copied, setCopied] = useState(false);
+  const [copied, copy] = useCopy();
   const root = useRef<HTMLDivElement>(null);
   const count = useReveal(
     root,
@@ -275,18 +290,7 @@ export function StreamMessage({
         ))}
       </div>
       <div className="cu-stream-actions">
-        <button
-          type="button"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(text);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            } catch {
-              setCopied(false);
-            }
-          }}
-        >
+        <button type="button" onClick={() => void copy(text)}>
           {copied ? <Check size={14} /> : <Copy size={14} />}
           {copied ? "Copied" : "Copy"}
         </button>
@@ -433,12 +437,12 @@ export function ToolCall({
       (holdTime * 1000) / speed,
     );
     return () => clearTimeout(timer);
-  }, [holding]);
+  }, [holding, holdTime, speed]);
   useEffect(() => {
     if (state !== "running") return;
     const timer = setTimeout(() => setState("done"), (runTime * 1000) / speed);
     return () => clearTimeout(timer);
-  }, [state]);
+  }, [state, runTime, speed]);
   const labels = {
     waiting: "Needs approval",
     running: "Running",
@@ -557,7 +561,7 @@ export function CodeBlock({
   /** Reveal the lines one after another. */
   typing?: boolean;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, copy] = useCopy();
   return (
     <figure
       {...panelProps("cu-code", panel)}
@@ -571,15 +575,7 @@ export function CodeBlock({
           type="button"
           aria-label={copied ? "Copied" : "Copy code"}
           data-copied={copied}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(code);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            } catch {
-              setCopied(false);
-            }
-          }}
+          onClick={() => void copy(code)}
         >
           {copied ? <Check size={14} /> : <Copy size={14} />}
         </button>

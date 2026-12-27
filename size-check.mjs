@@ -15,14 +15,15 @@ const pkg = join(root, "package");
 const gz = (text) => gzipSync(text).length;
 const file = (name) => gz(readFileSync(join(pkg, name)));
 
-// What a bundler keeps when an app imports these names and nothing else.
+// What a bundler keeps when an app imports these names and nothing else, or
+// everything when no names are given.
 async function bundle(names, from = "index.js") {
   const work = mkdtempSync(join(tmpdir(), "cap-size-"));
   try {
     const entry = join(work, "entry.js");
     writeFileSync(
       entry,
-      `export { ${names.join(", ")} } from ${JSON.stringify(join(pkg, from))};\n`,
+      `export ${names ? `{ ${names.join(", ")} }` : "*"} from ${JSON.stringify(join(pkg, from))};\n`,
     );
     const result = await build({
       configFile: false,
@@ -49,7 +50,7 @@ const sizes = {
   "theme.css": file("theme.css"),
   "css/base.css": file("css/base.css"),
   "css/button.css": file("css/button.css"),
-  "index.js alone": file("index.js"),
+  "app using everything": await bundle(),
   "app using Button": await bundle(["Button"]),
   "app using Button, TextField, Badge": await bundle([
     "Button",

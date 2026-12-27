@@ -61,7 +61,8 @@ export function Shipmate({
     id,
   );
   useEffect(() => {
-    if (follow && !paused && root.current) return mateFollow(root.current);
+    if (!follow || paused || !root.current) return;
+    return mateFollow(root.current);
   }, [follow, paused]);
   return (
     <span

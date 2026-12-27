@@ -35,7 +35,7 @@ export function Theme({
       style={cleanStyle({
         ...(object ? object.vars(mode ?? "dark") : {}),
         ...style,
-      } as CSSProperties)}
+      })}
     >
       {children}
     </div>

@@ -136,10 +136,9 @@ export function VoiceDots({
   // same meter. It is mounted once and then only told what changed.
   useEffect(() => {
     if (!canvas.current) return;
-    const handle = mountVoice(canvas.current, { listening: on, level });
+    const handle = mountVoice(canvas.current, { listening: false });
     meter.current = handle;
     return () => handle.destroy();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     meter.current?.update({ listening: on, level });

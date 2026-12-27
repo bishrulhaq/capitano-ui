@@ -56,7 +56,7 @@ function basicProps(
   return motionProps(
     base,
     common,
-    { ...(accent ? { "--cu-accent": accent } : {}), ...extra } as CSSProperties,
+    { ...(accent ? { "--cu-accent": accent } : {}), ...extra },
     sound,
   );
 }
@@ -647,19 +647,6 @@ export function DropMenu({
         '[role="menuitem"]:not(:disabled)',
       ) ?? [],
     );
-  function place() {
-    const el = box.current,
-      at = button.current?.getBoundingClientRect();
-    if (!el || !at) return;
-    const left = align === "end" ? at.right - el.offsetWidth : at.left;
-    el.style.left =
-      Math.max(8, Math.min(left, innerWidth - el.offsetWidth - 8)) + "px";
-    const below = at.bottom + 6;
-    el.style.top =
-      (below + el.offsetHeight > innerHeight
-        ? Math.max(8, at.top - el.offsetHeight - 6)
-        : below) + "px";
-  }
   // Not onToggle, which React 18 only knows on <details>.
   useEffect(() => {
     const el = box.current!;
@@ -670,14 +657,30 @@ export function DropMenu({
   }, []);
   useEffect(() => {
     if (!open) return;
+    function place() {
+      const el = box.current,
+        at = button.current?.getBoundingClientRect();
+      if (!el || !at) return;
+      const left = align === "end" ? at.right - el.offsetWidth : at.left;
+      el.style.left =
+        Math.max(8, Math.min(left, innerWidth - el.offsetWidth - 8)) + "px";
+      const below = at.bottom + 6;
+      el.style.top =
+        (below + el.offsetHeight > innerHeight
+          ? Math.max(8, at.top - el.offsetHeight - 6)
+          : below) + "px";
+    }
     place();
-    rows()[0]?.focus();
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
     return () => {
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
     };
+  }, [open, align]);
+  // After the list has its place, so the focus does not scroll the page.
+  useEffect(() => {
+    if (open) rows()[0]?.focus();
   }, [open]);
   return (
     <span {...basicProps("cu-menu", rest, undefined, "tick")}>

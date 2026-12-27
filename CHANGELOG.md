@@ -2,6 +2,16 @@
 
 What changed in each version of `capitano-ui`. While it is in beta, names and props can still change between versions.
 
+## Unreleased
+
+### Fixed
+
+- `PromptBox`, `ToolCall`, `CipherText`, `ScrollReveal` and `DropMenu` follow a speed, a time or an `align` that changes while they are running or open.
+
+### Changed
+
+- The React components live in one module per group. What the package exports is the same.
+
 ## 0.1.0-beta.2 (2026-12-27)
 
 ### Added

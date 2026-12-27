@@ -366,7 +366,7 @@ export function mountVoice(
   start();
   return {
     update(next) {
-      o = (next ?? {}) as VoiceOptions;
+      o = next ?? {};
       start();
     },
     destroy() {
@@ -814,6 +814,6 @@ export function mountScene(
   const handle = mountInk(canvas, paint, fill(options));
   return {
     update: (next?: InkOptions) => handle.update(fill(next)),
-    destroy: handle.destroy,
+    destroy: () => handle.destroy(),
   };
 }

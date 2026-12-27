@@ -50,12 +50,13 @@ const vite = (port) => ({
   port,
 });
 // Vue and Svelte also build a server version of the page, for ssr.mjs.
-const served = (port) => {
+const served = (port, theme) => {
   const spec = vite(port);
   return {
     ...spec,
     build: spec.build + " && npx vite build --ssr src/ssr.js --outDir server",
-    node: "ssr.mjs",
+    shared: "ssr.mjs",
+    node: "ssr.mjs " + theme,
   };
 };
 const css = (file) => readFileSync(file, "utf8");
@@ -63,7 +64,7 @@ const consumers = {
   vue: {
     deps: "vue@3 vite@6 @vitejs/plugin-vue@5 typescript@5 vue-tsc@3",
     types: "npx vue-tsc --noEmit -p types",
-    ...served(4701),
+    ...served(4701, "CapTheme"),
     prepare: "npx capitano-ui add ascii-knot dot-orb --vue",
     browser: true,
   },
@@ -71,7 +72,7 @@ const consumers = {
     deps: "svelte@5 vite@6 @sveltejs/vite-plugin-svelte@5 typescript@5 svelte-check@4",
     types:
       "npx svelte-check --tsconfig types/tsconfig.json --threshold error --output machine",
-    ...served(4702),
+    ...served(4702, "Theme"),
     prepare: "npx capitano-ui add grid-pulse particle-wave --svelte",
     browser: true,
   },
@@ -79,14 +80,14 @@ const consumers = {
   "vue-oldest": {
     from: "vue",
     deps: "vue@3.3.0 vite@5 @vitejs/plugin-vue@5",
-    ...served(4704),
+    ...served(4704, "CapTheme"),
     prepare: "npx capitano-ui add ascii-knot dot-orb --vue",
     browser: ["chromium"],
   },
   "svelte-oldest": {
     from: "svelte",
     deps: "svelte@5.16.0 vite@6 @sveltejs/vite-plugin-svelte@5",
-    ...served(4705),
+    ...served(4705, "Theme"),
     prepare: "npx capitano-ui add grid-pulse particle-wave --svelte",
     // This Svelte cannot draw any component with a bind: on a server.
     edit(dir) {
@@ -185,6 +186,11 @@ for (const name of names) {
       spec.serve = "npx --yes http-server dist/app/browser -p 4703 -s";
     } else {
       cpSync(from, dir, { recursive: true });
+      if (spec.shared)
+        cpSync(
+          join(root, "tests/consumers", spec.shared),
+          join(dir, spec.shared),
+        );
       writeFileSync(
         join(dir, "package.json"),
         JSON.stringify({

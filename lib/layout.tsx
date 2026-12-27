@@ -3,7 +3,7 @@
 // and work out the rest from the space they are given, so there are no
 // breakpoints to write. Every piece is a class plus data attributes, which
 // means the same rules serve plain HTML, Vue and Svelte through theme.css.
-import { createElement, type CSSProperties, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { motionProps, type CommonProps } from "./motion.js";
 import { layoutParts, type LayoutKind, type Space } from "./layout-core.js";
 
@@ -59,7 +59,7 @@ function layRoot(
   return createElement(
     parts.tag,
     {
-      ...motionProps(parts.base, common, parts.vars as CSSProperties),
+      ...motionProps(parts.base, common, parts.vars),
       "aria-label": label || undefined,
       ...parts.attrs,
     },
@@ -227,7 +227,7 @@ export function Text({
   return createElement(
     parts.tag,
     {
-      ...motionProps("cap-type", common, parts.vars as CSSProperties),
+      ...motionProps("cap-type", common, parts.vars),
       ...parts.attrs,
     },
     children,

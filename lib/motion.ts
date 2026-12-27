@@ -231,7 +231,7 @@ export function motionProps(
       ...cleanStyle(extra),
       ...cleanStyle(vars),
       ...style,
-    } as CSSProperties,
+    },
     "data-enter": preset === "none" ? undefined : preset,
     "data-cap-material": material,
     "data-cap-mode": colorMode,

@@ -1,5 +1,6 @@
 // Every component can be drawn on a server, and a page drawn there is saved
-// so that the browser test can take it over.
+// so that the browser test can take it over. Shared by Vue and Svelte:
+//   node ssr.mjs <name of the theme component>
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { draw, names, page } from "./server/ssr.js";
@@ -11,7 +12,7 @@ const html = await page();
 assert.match(html, /cap-stack/);
 // The theme is in the markup, so the page has its colors before any script.
 const { createTheme } = await import("capitano-ui/core");
-const themed = await draw("Theme", {
+const themed = await draw(process.argv[2], {
   theme: createTheme({ accent: "#ff6a2b", name: "brand", material: "glass" }),
   mode: "light",
 });

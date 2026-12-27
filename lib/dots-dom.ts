@@ -162,8 +162,7 @@ export function mountDots<K extends DotChartKind>(
   }
   draw(options);
   return {
-    update: (next) =>
-      draw((next ?? {}) as DotChartOptions[K] & DotPanelOptions),
+    update: (next) => draw(next ?? {}),
     destroy: () => undo(),
   };
 }

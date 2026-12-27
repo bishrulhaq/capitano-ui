@@ -10,6 +10,7 @@ export default ts.config(
   {
     ignores: ["package/**", "tests/consumers/**", "node_modules/**", "**/._*"],
   },
+  { linterOptions: { reportUnusedDisableDirectives: "error" } },
   js.configs.recommended,
   ...ts.configs.recommended,
   ...svelte.configs.recommended,
@@ -19,7 +20,7 @@ export default ts.config(
     plugins: { "react-hooks": hooks },
     rules: {
       "react-hooks/rules-of-hooks": "error",
-      "react-hooks/exhaustive-deps": "warn",
+      "react-hooks/exhaustive-deps": "error",
       // Code that turns a string into running code or raw HTML is never
       // wanted in a component library.
       "no-eval": "error",
@@ -40,7 +41,29 @@ export default ts.config(
     },
   },
   {
+    // These rules read the types, so they also see a promise that nobody
+    // waits for and a value that is any.
+    files: ["lib/*.{ts,tsx}"],
+    ignores: ["lib/*.d.ts"],
+    extends: ts.configs.recommendedTypeCheckedOnly,
+    languageOptions: {
+      parserOptions: {
+        project: "./tsconfig.json",
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     rules: {
+      // An async click handler is fine: each one catches its own errors.
+      "@typescript-eslint/no-misused-promises": [
+        "error",
+        { checksVoidReturn: { attributes: false } },
+      ],
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+    },
+  },
+  {
+    rules: {
+      eqeqeq: ["error", "smart"],
       // A leading underscore marks a value that is taken out on purpose.
       "@typescript-eslint/no-unused-vars": [
         "error",
