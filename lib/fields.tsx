@@ -26,6 +26,28 @@ const texts = (value: unknown) =>
     ? value.filter((entry): entry is string => typeof entry === "string")
     : undefined;
 
+/** Tells when the form of a field is reset, as the field sends no change. */
+function useFormReset(
+  field: { current: HTMLInputElement | null },
+  onReset: () => void,
+) {
+  const tell = useRef(onReset);
+  useEffect(() => {
+    tell.current = onReset;
+  });
+  useEffect(() => {
+    const reset = (event: Event) => {
+      if (event.target !== field.current?.form) return;
+      // After the browser has emptied the field.
+      setTimeout(() => {
+        if (!event.defaultPrevented) tell.current();
+      });
+    };
+    document.addEventListener("reset", reset);
+    return () => document.removeEventListener("reset", reset);
+  }, [field]);
+}
+
 /* ------------------------------------------------------------ RangeField */
 
 /** A slider on the browser's own range field, with its value next to it. */
@@ -601,6 +623,11 @@ export function FileDrop({
   const [files, setFiles] = useState<File[]>([]);
   const [problem, setProblem] = useState("");
   const [over, setOver] = useState(false);
+  useFormReset(input, () => {
+    input.current?.setCustomValidity("");
+    setFiles([]);
+    setProblem("");
+  });
   const note = error || hint;
   const most =
     typeof maxBytes === "number" && maxBytes > 0 ? maxBytes : undefined;
@@ -693,6 +720,8 @@ export function FileButton({
   name?: string;
   disabled?: boolean;
 }) {
+  const input = useRef<HTMLInputElement>(null);
+  useFormReset(input, () => input.current?.setCustomValidity(""));
   return (
     <label
       {...basicProps("cu-btn cu-file", rest, undefined, "click")}
@@ -708,6 +737,7 @@ export function FileButton({
         {label}
       </span>
       <input
+        ref={input}
         type="file"
         name={name}
         accept={accept}

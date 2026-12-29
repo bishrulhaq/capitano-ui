@@ -329,6 +329,49 @@ export async function checkForms(page, engine) {
     assert.equal(await field.evaluate((el) => el.checkValidity()), true);
   });
 
+  await check("a form that is reset forgets a file", async () => {
+    for (const name of ["FileDrop", "FileButton"]) {
+      await show(name, { maxBytes: 2048, name: "cover" });
+      await run(() => {
+        const form = document.createElement("form");
+        form.id = "around";
+        const part = document.getElementById("part");
+        part.before(form);
+        form.append(part);
+      });
+      const field = box.locator('input[type="file"]');
+      const valid = () =>
+        run(() => document.getElementById("around").checkValidity());
+      await field.setInputFiles({
+        name: "big.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.alloc(5000, 65),
+      });
+      assert.equal(await valid(), false, name + " refuses it");
+      // A reset that the page stops changes nothing.
+      await run(() => {
+        const form = document.getElementById("around");
+        form.addEventListener("reset", (e) => e.preventDefault(), {
+          once: true,
+        });
+        form.reset();
+        return new Promise((done) => setTimeout(done, 50));
+      });
+      assert.equal(await valid(), false, name + " keeps it");
+      await run(() => document.getElementById("around").reset());
+      await page.waitForFunction(() =>
+        document.getElementById("around").checkValidity(),
+      );
+      assert.equal(await box.getByText("big.txt").count(), 0, name);
+      assert.equal(await box.locator("[data-invalid]").count(), 0, name);
+      await run(() => {
+        for (const view of Object.values(window.shown)) view.remove();
+        window.shown = {};
+        document.getElementById("around").remove();
+      });
+    }
+  });
+
   await check("a form's errors lead to its fields", async () => {
     await run(() => {
       const field = document.createElement("input");
@@ -371,5 +414,38 @@ export async function checkForms(page, engine) {
     const link = nav.getByRole("link", { name: /Notes/ });
     assert.equal(await link.getAttribute("aria-current"), "page");
     assert.equal(await box.locator('[href^="javascript"]').count(), 0);
+    // A click that opens another tab of the browser leaves this page alone.
+    await run(() => {
+      window.shown.part.remove();
+      window.shown = {};
+    });
+    await show(
+      "SlidingTabs",
+      {
+        items: [
+          { label: "Notes", href: "#notes" },
+          { label: "Tasks", href: "#tasks" },
+        ],
+      },
+      ["onChange"],
+    );
+    const click = (keys) =>
+      box.getByRole("link", { name: "Tasks" }).evaluate((link, keys) => {
+        link.addEventListener("click", (e) => e.preventDefault(), {
+          once: true,
+        });
+        link.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, cancelable: true, ...keys }),
+        );
+      }, keys);
+    const current = () => box.locator('[aria-current="page"]').textContent();
+    for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"])
+      await click({ [key]: true });
+    await page.waitForTimeout(100);
+    assert.deepEqual(await log(), []);
+    assert.equal(await current(), "Notes");
+    await click({});
+    await logged(1);
+    assert.equal(await current(), "Tasks");
   });
 }

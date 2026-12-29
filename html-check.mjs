@@ -476,6 +476,51 @@ const uses = {
     assert.match(await p.locator(".cu-drop ul").textContent(), /note\.png/);
     assert.equal(await input.evaluate((el) => el.files[0].name), "note.png");
   },
+  async "File drop,Range,Text field"(p) {
+    // A form that is reset sends no event for its fields, but what stands
+    // next to them follows, and a file that was refused is forgotten.
+    await p.evaluate(() => {
+      const form = document.createElement("form");
+      const main = document.querySelector("main");
+      form.append(...main.childNodes);
+      main.append(form);
+    });
+    const read = () =>
+      p.evaluate(() => [
+        document.querySelector(".cu-range output").textContent,
+        document.querySelector("small[data-count]").textContent,
+        document.querySelectorAll(".cu-drop li").length,
+        document.querySelector(".cu-drop [role=alert]").textContent,
+        document.querySelector("#cover").checkValidity(),
+      ]);
+    const before = await read();
+    assert.deepEqual(before.slice(2), [0, "", true]);
+    await p.locator(".cu-range input").fill("70");
+    await p.locator(".cu-input:has(small[data-count]) input").fill("Longer");
+    await p.locator("#cover").evaluate((el) => (el.dataset.maxBytes = "10"));
+    await p.locator("#cover").setInputFiles({
+      name: "big.png",
+      mimeType: "image/png",
+      buffer: Buffer.alloc(5000, 1),
+    });
+    const after = await read();
+    after.forEach((part, i) => assert.notEqual(part, before[i], "part " + i));
+    // A reset that the page stops changes nothing, also not its own words.
+    after[0] = "seventy";
+    await p.evaluate(() => {
+      const form = document.querySelector("form");
+      document.querySelector(".cu-range output").textContent = "seventy";
+      form.addEventListener("reset", (e) => e.preventDefault(), { once: true });
+      form.reset();
+      return new Promise((done) => setTimeout(done, 50));
+    });
+    assert.deepEqual(await read(), after);
+    await p.evaluate(() => document.querySelector("form").reset());
+    await p.waitForFunction(() =>
+      document.querySelector("#cover").checkValidity(),
+    );
+    assert.deepEqual(await read(), before);
+  },
   // In a narrow place the rows are cards. A heading that sorts stays in
   // sight, so that a key or a finger still reaches it.
   async Table(p) {

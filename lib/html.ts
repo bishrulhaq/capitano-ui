@@ -187,22 +187,42 @@ function showFiles(input: HTMLInputElement) {
   );
 }
 
-function typed({ target }: Event) {
-  if (!(
-    target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
-  ))
-    return;
-  const range = target.closest(".cu-range");
+const isField = (
+  target: unknown,
+): target is HTMLInputElement | HTMLTextAreaElement =>
+  target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+
+/** Writes what stands next to a field: the value of a range, or a count. */
+function follow(field: HTMLInputElement | HTMLTextAreaElement) {
+  const range = field.closest(".cu-range");
   if (plain(range)) {
     const output = range.querySelector("output");
-    if (output) output.textContent = target.value + (target.dataset.unit ?? "");
+    if (output) output.textContent = field.value + (field.dataset.unit ?? "");
   }
   // The count of a field. The other frameworks write theirs themselves.
-  const count = target
+  const count = field
     .closest(".cu-input")
     ?.querySelector<HTMLElement>("small[data-count]");
-  if (count && target.maxLength > 0)
-    count.textContent = target.value.length + "/" + target.maxLength;
+  if (count && field.maxLength > 0)
+    count.textContent = field.value.length + "/" + field.maxLength;
+}
+
+/** A form that is reset sends no event for its fields. */
+function emptied(event: Event) {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement)) return;
+  const fields = Array.from(form.elements).filter(isField);
+  // Only a field that holds files now has shown any.
+  const full = fields.filter(
+    (field): field is HTMLInputElement =>
+      field instanceof HTMLInputElement && !!field.files?.length,
+  );
+  // After the browser has put the fields back.
+  setTimeout(() => {
+    if (event.defaultPrevented) return;
+    fields.forEach(follow);
+    full.forEach(showFiles);
+  });
 }
 
 function pressed(event: MouseEvent) {
@@ -311,7 +331,10 @@ export function startHtml() {
     if (row && plain(part) && input)
       choose(part, optionsOf(input).indexOf(row));
   });
-  document.addEventListener("input", typed);
+  document.addEventListener("input", ({ target }) => {
+    if (isField(target)) follow(target);
+  });
+  document.addEventListener("reset", emptied);
   document.addEventListener("change", ({ target }) => {
     if (target instanceof HTMLInputElement && target.type === "file")
       showFiles(target);

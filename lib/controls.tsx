@@ -389,7 +389,11 @@ export function SlidingTabs({
             key={i}
             href={link}
             aria-current={n === i ? "page" : undefined}
-            onClick={() => go(i)}
+            onClick={(e) => {
+              // With one of these keys it opens somewhere else.
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              go(i);
+            }}
           >
             {words}
           </a>

@@ -576,7 +576,9 @@ export function LoadMore({
   const link = cleanHref(href);
   useEffect(() => {
     if (!auto || loading || link || !box.current) return;
-    const watch = new IntersectionObserver(([entry]) => {
+    const watch = new IntersectionObserver((entries) => {
+      // A slow page gets several reports at once. The last one is true now.
+      const entry = entries[entries.length - 1];
       if (entry.isIntersecting) ask.current?.();
     });
     watch.observe(box.current);

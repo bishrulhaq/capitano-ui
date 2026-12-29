@@ -10,9 +10,12 @@ export const fileSize = (bytes: number) =>
 /** What is wrong with the size of one of these files, or nothing. */
 export function fileProblem(files: readonly File[], most?: number) {
   const big = most ? files.find((file) => file.size > most) : undefined;
-  return big
-    ? `${big.name} is ${fileSize(big.size)}. The limit is ${fileSize(most!)}.`
-    : "";
+  if (!big) return "";
+  const [size, limit] = [fileSize(big.size), fileSize(most!)];
+  // Both can round to the same words.
+  return size === limit
+    ? `${big.name} is just over the limit of ${limit}.`
+    : `${big.name} is ${size}. The limit is ${limit}.`;
 }
 
 /** Whether a drag brings files along. */

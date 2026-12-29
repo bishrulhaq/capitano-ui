@@ -1108,4 +1108,6 @@ On a JavaScript server, `dotSvg("bars", { values: [1, 4], rows: 4, label: "…" 
 | Tabs         | The open one is brought into sight                                                                   |
 | Mosaic       | The squares                                                                                          |
 
+When a form is reset, the value of a range, the count of a text field and the chosen files follow, and a file that was refused no longer holds the form back.
+
 It leaves the components of React, Vue and Svelte and the `<cap-…>` tags alone, so they can be on the same page. It needs no inline script or style, so a strict Content Security Policy is fine. The pictures in a file drop need `img-src blob:`.

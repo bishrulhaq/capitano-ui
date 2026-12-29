@@ -602,6 +602,30 @@ async function forms(p) {
     ],
   );
 
+  // A file that was refused is forgotten when the form is reset, and the form
+  // can be sent again.
+  const upload = p.locator("#scene input[type=file]");
+  await p
+    .locator("#scene cap-file-button")
+    .evaluate((tag) => tag.setAttribute("max-bytes", "10"));
+  const valid = () =>
+    run(() => document.getElementById("form").checkValidity());
+  assert.equal(await valid(), true);
+  await p.waitForFunction(async () => {
+    const field = document.querySelector("#scene input[type=file]");
+    const data = new DataTransfer();
+    data.items.add(new File(["x".repeat(50)], "big.txt"));
+    field.files = data.files;
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+    return !field.checkValidity();
+  });
+  assert.equal(await valid(), false);
+  await run(() => document.getElementById("form").reset());
+  await p.waitForFunction(() =>
+    document.getElementById("form").checkValidity(),
+  );
+  assert.equal(await upload.evaluate((el) => el.files.length), 0);
+
   // One event, one toast, in the place the tag made for them.
   await run(() =>
     document.dispatchEvent(new CustomEvent("cap-toast", { detail: "Saved" })),

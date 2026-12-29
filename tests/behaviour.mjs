@@ -81,9 +81,17 @@ export async function checkBehaviour(page, engine) {
     );
     const button = page.locator("#hold button");
     await button.focus();
+    // The page itself takes the focus away, so a slow machine is not too late.
+    await button.evaluate((el) =>
+      el.addEventListener("keydown", () => setTimeout(() => el.blur(), 40), {
+        once: true,
+      }),
+    );
     await page.keyboard.down("Space");
-    await page.waitForTimeout(40);
-    await button.evaluate((el) => el.blur());
+    await until(
+      "the focus leaves",
+      () => !document.activeElement.closest("#hold"),
+    );
     await page.waitForTimeout(500);
     await page.keyboard.up("Space");
     assert.deepEqual(await log(), []);
@@ -570,8 +578,9 @@ export async function checkBehaviour(page, engine) {
       "VoiceDots",
       "AsciiKnot",
       "DotOrb",
+      "Mosaic",
     ]) {
-      await put("slow", name);
+      await put("slow", name, name === "Mosaic" ? { children: "Words" } : {});
       await page.locator("#slow").scrollIntoViewIfNeeded();
       await until(name + " is drawn", drawn);
       await clear();
@@ -583,6 +592,15 @@ export async function checkBehaviour(page, engine) {
         document.querySelector("#slow .cu-needles-grid").firstElementChild.style
           .rotate,
     );
+    await clear();
+    await run(() => {
+      window.asked = 0;
+      window.put("slow", "LoadMore", {
+        auto: true,
+        onMore: () => window.asked++,
+      });
+    });
+    await until("more is asked for", () => window.asked === 1);
     await clear();
     await put("slow", "NumberTicker", { value: 42 });
     await until("the number counts up", () =>

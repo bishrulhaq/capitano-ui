@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { transform } from "lightningcss";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { fileProblem } from "../../package/form-core.js";
 import * as UI from "../../package/index.js";
 
 const html = (name, props) => renderToStaticMarkup(h(UI[name], props));
@@ -35,14 +36,16 @@ test("dotSvg draws every kind, and its label is only text", () => {
     assert.doesNotMatch(UI.dotSvg("bars", { values }), /NaN|Infinity/);
 });
 
-test("a menu item posts only to its own site", () => {
+test("a menu item posts to a web address or its own site, and nowhere else", () => {
   const item = (action) =>
     html("DropMenu", { items: [{ label: "Go", action, method: "post" }] });
-  assert.match(item("/sign-out"), /<form[^>]*action="\/sign-out"/);
+  for (const good of ["/sign-out", "https://example.test/x"])
+    assert.ok(item(good).includes(`action="${good}"`), good);
   for (const bad of [
     "javascript:alert(1)",
     "//example.test/x",
     "/\\example.test",
+    "mailto:ann@example.test",
   ])
     assert.doesNotMatch(item(bad), /action=/, bad);
 });
@@ -139,6 +142,16 @@ test("radios sit under headings, with one more item after the last", () => {
       options: [{ value: "a", label: "A", group: "<b>x</b>" }],
     }),
     /<legend>&lt;b&gt;x&lt;\/b&gt;<\/legend>/,
+  );
+});
+
+test("a file is told by how much it is too large", () => {
+  const say = (size) => fileProblem([{ name: "a.png", size }], 5 * 1024 * 1024);
+  assert.equal(say(5 * 1024 * 1024), "");
+  assert.equal(say(8 * 1024 * 1024), "a.png is 8 MB. The limit is 5 MB.");
+  assert.equal(
+    say(5 * 1024 * 1024 + 7000),
+    "a.png is just over the limit of 5 MB.",
   );
 });
 
