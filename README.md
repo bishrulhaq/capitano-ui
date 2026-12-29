@@ -473,6 +473,8 @@ Colors, radius, font, speed and surface material come from CSS variables. Switch
 
 This repository is the library source. The gallery website lives in a separate repository.
 
+Pull requests are not open during the beta. Bug reports and ideas are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 - `lib/` is the component source and stylesheet.
 - `package/` is what gets published. `package.json`, `cli.mjs`, `README.md` and the license files there are written by hand; everything else is built.
 - `registry.mjs` builds the copy-in sources used by `npx capitano-ui add <component>`.

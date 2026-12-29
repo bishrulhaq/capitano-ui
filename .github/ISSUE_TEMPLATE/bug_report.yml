@@ -1,0 +1,51 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: For a security problem, use the [private form](https://github.com/bishrulhaq/capitano-ui/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The shortest code that shows it
+      description: A link to a small project works too.
+      render: html
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of capitano-ui
+      placeholder: 0.1.0-beta.3
+    validations:
+      required: true
+  - type: dropdown
+    id: use
+    attributes:
+      label: How do you use it?
+      options:
+        - React
+        - Vue
+        - Svelte
+        - HTML tags
+        - Plain JavaScript
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: Safari 19 on iPhone
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Errors from the console, or a picture.

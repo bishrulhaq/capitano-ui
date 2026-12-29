@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/bishrulhaq/capitano-ui/security/advisories/new
+    about: Please report it here in private, not in a public issue.
