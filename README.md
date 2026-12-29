@@ -209,7 +209,7 @@ They sit straight on your page, so their text follows the page's own text color 
 
 Importing a component by name only brings that component's code: a bundler drops the rest. An app that uses `Button` alone ships about 2 KB of Capitano UI JavaScript (gzip).
 
-`capitano-ui/styles.css` holds the styles of every component (about 42 KB gzip, or 34 KB as `styles.min.css`). To ship less, import the shared base once and one small file per component you use:
+`capitano-ui/styles.css` holds the styles of every component (about 43 KB gzip, or 35 KB as `styles.min.css`). To ship less, import the shared base once and one small file per component you use:
 
 ```ts
 import "capitano-ui/css/base.css"; // tokens, themes, materials and shared rules

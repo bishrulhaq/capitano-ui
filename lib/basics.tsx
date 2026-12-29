@@ -3,6 +3,7 @@
 // showpieces. Each one is a native element underneath (button, input,
 // fieldset), so keyboard use and screen readers work without extra code.
 import {
+  Fragment,
   useEffect,
   useId,
   useRef,
@@ -445,6 +446,7 @@ export function SelectField({
 export function Checkbox({
   label = "Email me product updates",
   hint,
+  error,
   checked,
   defaultChecked = false,
   mixed = false,
@@ -458,6 +460,8 @@ export function Checkbox({
   label?: string;
   /** Smaller text under the label. */
   hint?: string;
+  /** Problem to fix, under the label. */
+  error?: string;
   /** Set it to control the checkbox yourself. */
   checked?: boolean;
   defaultChecked?: boolean;
@@ -471,6 +475,7 @@ export function Checkbox({
 }) {
   const [own, setOwn] = useState(defaultChecked);
   const input = useRef<HTMLInputElement>(null);
+  const id = useId();
   const on = checked ?? own;
   useEffect(() => {
     // After every render, as the browser clears it on each click.
@@ -479,6 +484,7 @@ export function Checkbox({
   return (
     <label
       {...basicProps("cu-check", rest, undefined, "tick")}
+      data-invalid={error ? "" : undefined}
       data-disabled={disabled ? "" : undefined}
     >
       <input
@@ -489,6 +495,8 @@ export function Checkbox({
         checked={on}
         required={required}
         disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? id : undefined}
         onChange={(e) => {
           const next = e.target.checked;
           e.target.indeterminate = mixed;
@@ -504,6 +512,7 @@ export function Checkbox({
       <span>
         {label}
         {hint && <small>{hint}</small>}
+        {error && <small id={id}>{error}</small>}
       </span>
     </label>
   );
@@ -519,6 +528,8 @@ export type RadioOption = {
   icon?: ReactNode;
   /** Picture address, shown when look is pictures. */
   image?: string;
+  /** Options with the same group next to each other get it as a heading. */
+  group?: string;
   disabled?: boolean;
 };
 
@@ -543,6 +554,7 @@ export function RadioGroup({
   error,
   required = false,
   disabled = false,
+  children,
   ...rest
 }: BasicProps & {
   /** Names the group for screen readers and shows above it. */
@@ -563,6 +575,8 @@ export function RadioGroup({
   error?: string;
   required?: boolean;
   disabled?: boolean;
+  /** One more item after the last option, such as a button to upload a picture. */
+  children?: ReactNode;
 }) {
   const id = useId();
   const list = basicList<RadioOption>(options, 40);
@@ -570,6 +584,49 @@ export function RadioGroup({
   const note = error || hint;
   const [own, setOwn] = useState(defaultValue ?? list[0]?.value);
   const picked = value ?? own;
+  // Neighbours with the same group sit together, under its name.
+  const groups: { name?: string; items: RadioOption[] }[] = [];
+  for (const option of list) {
+    const heading =
+      typeof option.group === "string" && option.group
+        ? option.group
+        : undefined;
+    const last = groups[groups.length - 1];
+    if (last && last.name === heading) last.items.push(option);
+    else groups.push({ name: heading, items: [option] });
+  }
+  const draw = (items: RadioOption[]) =>
+    items.map((option) => (
+      <label
+        key={option.value}
+        data-disabled={option.disabled ? "" : undefined}
+      >
+        <input
+          type="radio"
+          name={name ?? id}
+          value={option.value}
+          checked={picked === option.value}
+          required={required}
+          disabled={option.disabled}
+          onChange={() => {
+            setOwn(option.value);
+            onChange?.(option.value);
+          }}
+        />
+        <i aria-hidden="true" />
+        {style === "pictures" && cleanSrc(option.image) && (
+          <img src={cleanSrc(option.image)} alt="" loading="lazy" />
+        )}
+        {style === "cards" && option.icon}
+        <span>
+          {option.label}
+          {option.hint && <small>{option.hint}</small>}
+        </span>
+      </label>
+    ));
+  const more = children ? (
+    <div className="cu-radio-more">{children}</div>
+  ) : null;
   return (
     <fieldset
       {...basicProps("cu-radio", rest, undefined, "tick")}
@@ -580,34 +637,24 @@ export function RadioGroup({
       disabled={disabled}
     >
       <legend>{label}</legend>
-      {list.map((option) => (
-        <label
-          key={option.value}
-          data-disabled={option.disabled ? "" : undefined}
-        >
-          <input
-            type="radio"
-            name={name ?? id}
-            value={option.value}
-            checked={picked === option.value}
-            required={required}
-            disabled={option.disabled}
-            onChange={() => {
-              setOwn(option.value);
-              onChange?.(option.value);
-            }}
-          />
-          <i aria-hidden="true" />
-          {style === "pictures" && cleanSrc(option.image) && (
-            <img src={cleanSrc(option.image)} alt="" loading="lazy" />
-          )}
-          {style === "cards" && option.icon}
-          <span>
-            {option.label}
-            {option.hint && <small>{option.hint}</small>}
-          </span>
-        </label>
-      ))}
+      {groups.map((group, i) => {
+        const last = i === groups.length - 1;
+        return group.name ? (
+          <fieldset key={i}>
+            <legend>{group.name}</legend>
+            <div>
+              {draw(group.items)}
+              {last && more}
+            </div>
+          </fieldset>
+        ) : (
+          <Fragment key={i}>
+            {draw(group.items)}
+            {last && more}
+          </Fragment>
+        );
+      })}
+      {!groups.length && more}
       {note && <p id={id + "n"}>{note}</p>}
     </fieldset>
   );

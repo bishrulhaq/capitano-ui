@@ -227,6 +227,55 @@ export function MorphSwitch({
   );
 }
 
+export function FlipText({
+  words,
+  direction = "up",
+  stagger = 0.04,
+  autoPlay = 0,
+  ...common
+}: CommonProps & {
+  words: string[];
+  direction?: "up" | "down";
+  stagger?: number;
+  autoPlay?: number;
+}) {
+  const [n, set] = useState(0);
+  useEffect(() => {
+    if (!autoPlay || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    const timer = setInterval(() => set((v) => v + 1), autoPlay * 1000);
+    return () => clearInterval(timer);
+  }, [autoPlay]);
+  if (!words.length) return null;
+  return (
+    <button
+      type="button"
+      {...motionProps(
+        "cu-flip",
+        common,
+        direction === "down"
+          ? ({
+              "--cu-flip-y": "-12px",
+              "--cu-flip-x": "-90deg",
+            } as CSSProperties)
+          : undefined,
+      )}
+      onClick={() => set(n + 1)}
+    >
+      {Array.from(words[n % words.length] || "").map((c, i) => (
+        <span
+          key={n + "-" + i}
+          style={cleanStyle({
+            animationDelay: "calc(" + i * stagger + "s / var(--cu-speed, 1))",
+          })}
+        >
+          {c}
+        </span>
+      ))}
+    </button>
+  );
+}
+
 export type TabItem = {
   label: string;
   /** Makes the tab a link, so each view has its own address. */

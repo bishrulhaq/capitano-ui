@@ -13,10 +13,11 @@ import { fixtures } from "./tests/fixtures.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
 const pkg = join(root, "package");
 const page = readFileSync(join(root, "tests/elements.html"), "utf8");
+const formPage = readFileSync(join(root, "tests/elements-forms.html"), "utf8");
 const kinds = { ".js": "text/javascript", ".css": "text/css" };
 const server = createServer((request, response) => {
   const path = normalize(new URL(request.url, "http://x").pathname);
-  if (path === "/" || path === "/parts") {
+  if (path === "/" || path === "/parts" || path === "/forms") {
     // /parts loads the separate files, as an app with a bundler does.
     response.setHeader("content-type", "text/html; charset=utf-8");
     response.setHeader(
@@ -24,7 +25,11 @@ const server = createServer((request, response) => {
       "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'",
     );
     response.end(
-      path === "/" ? page : page.replace("/elements.js", "/elements/all.js"),
+      path === "/forms"
+        ? formPage
+        : path === "/"
+          ? page
+          : page.replace("/elements.js", "/elements/all.js"),
     );
     return;
   }
@@ -467,6 +472,149 @@ async function check(p, path) {
   );
   assert.deepEqual(empty, [], "every element draws something");
   assert.deepEqual(errors, [], "and none of them breaks");
+
+  // An entry that is not there counts as one with nothing in it, in a list
+  // whose entries hold content. The tag draws, and the others with it.
+  const holed = await run(
+    async ([made, values]) => {
+      const bad = [];
+      for (const [tag, prop] of [
+        ["cap-accordion", "items"],
+        ["cap-bento-grid", "items"],
+        ["cap-command-menu", "commands"],
+        ["cap-glass-dock", "items"],
+        ["cap-sliding-tabs", "items"],
+        ["cap-chips", "options"],
+        ["cap-table", "rows"],
+      ]) {
+        const name = made.find(([own]) => own === tag)?.[1];
+        const good = values[name]?.[prop] ?? [{ label: "One", title: "One" }];
+        for (const entry of [null, undefined, false, 0, ""]) {
+          const el = document.createElement(tag);
+          Object.assign(el, values[name]);
+          el[prop] = [entry, ...good];
+          document.body.append(el);
+          await new Promise((done) => setTimeout(done));
+          if (!el.querySelector("cap-view > *")) bad.push(tag + " " + entry);
+          el.remove();
+        }
+      }
+      return bad;
+    },
+    [made, values],
+  );
+  assert.deepEqual(holed, [], "a list with an empty entry still draws");
+  assert.deepEqual(errors, [], "and breaks nothing");
+}
+
+// The form tags on a page that also loads html.js, which runs the same parts
+// when a server writes them. Each press counts once, each name is sent once.
+async function forms(p) {
+  const errors = [];
+  p.on("pageerror", (error) => errors.push(String(error)));
+  p.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await p.goto(new URL("/forms", address).href);
+  await p.waitForFunction(
+    () =>
+      !!document.querySelector("#guests input") &&
+      !!document.querySelector("#plan input"),
+  );
+  const run = (read, arg) => p.evaluate(read, arg);
+  const active = () =>
+    run(() => document.activeElement.name ?? document.activeElement.id);
+  const value = (field) => p.locator(field).inputValue();
+
+  // html.js gives the focus to problems that a server wrote. The ones of the
+  // tag come later on the page, asked for no focus, and get none.
+  assert.equal(await active(), "written");
+  await p.locator("#problems a").click();
+  assert.equal(await active(), "name");
+  // An address that cannot be read is no error, and the next one works.
+  await p.locator("#written a").first().click();
+  await p.locator("#written a").last().click();
+  assert.equal(await active(), "seats");
+
+  await p.locator("#guests button").last().click();
+  assert.equal(await value("#guests input"), "5");
+  await p.locator("#seats button").last().click();
+  assert.equal(await value("#seats input"), "3");
+  // A field with step="any" has no step to take.
+  await p.locator("#any button").click();
+
+  await p.locator("#code input").first().click();
+  await p.keyboard.type("12ab34-56");
+  await p.locator("#volume input").focus();
+  await p.keyboard.press("ArrowRight");
+  assert.equal(await p.locator("#volume output").textContent(), "41%");
+  await p.locator("#period").getByText("Week").click();
+  await p.locator('#topic input[value="b"]').check();
+  await p.locator('#color label[title="Moss"]').click();
+  await p.locator("#sound").getByText("Sound").click();
+  await p.locator("#plan").getByText("Free").click();
+  // A checkbox says what is wrong. Options sit under their headings, and a
+  // tag inside the group is one more item after the last option.
+  assert.equal(
+    await p.locator("#terms small").textContent(),
+    "You must accept them",
+  );
+  const colors = p.locator("#scene").getByRole("group", { name: "Colors" });
+  await colors.locator(".cu-radio-more input[type=file]").waitFor({
+    state: "attached",
+  });
+  assert.equal(await p.locator("#scene .cu-radio-more").count(), 1);
+  // The tag in it fills the place of a picture, as plain HTML does.
+  const [place, button] = await run(() =>
+    [".cu-radio-more", ".cu-radio-more .cu-file"].map((part) => {
+      const box = document
+        .querySelector("#scene " + part)
+        .getBoundingClientRect();
+      return [box.left, box.top, box.width, box.height].map(Math.round);
+    }),
+  );
+  assert.deepEqual(button, place);
+  assert.ok(Math.abs(place[3] - place[2] * 0.75) <= 1, "four to three");
+  await colors.getByText("Sky").click();
+  assert.deepEqual(
+    await run(() =>
+      [...new FormData(document.getElementById("form"))].map((pair) =>
+        // A file field with no file sends an empty name.
+        pair.map((part) => part.name ?? part).join("="),
+      ),
+    ),
+    [
+      "name=Ada",
+      "guests=5",
+      "code=123456",
+      "volume=41",
+      "subject=bio",
+      "period=week",
+      "topic=a",
+      "topic=b",
+      "color=moss",
+      "news=1",
+      "plan=free",
+      "scene=sky",
+      "picture=",
+      "seats=3",
+      "any=",
+    ],
+  );
+
+  // One event, one toast, in the place the tag made for them.
+  await run(() =>
+    document.dispatchEvent(new CustomEvent("cap-toast", { detail: "Saved" })),
+  );
+  await p.locator(".cu-toastie").waitFor();
+  assert.deepEqual(
+    await run(() => [
+      document.querySelectorAll(".cu-toaster").length,
+      document.querySelectorAll(".cu-toastie").length,
+    ]),
+    [1, 1],
+  );
+  assert.deepEqual(errors, [], "no errors on the page");
 }
 
 const engines = [
@@ -489,6 +637,10 @@ await Promise.all(
         await check(p, path);
         await p.close();
       }
+      const p = await browser.newPage();
+      p.setDefaultTimeout(4000);
+      await forms(p);
+      await p.close();
       console.log("ok   ", name);
     } catch (error) {
       failed++;

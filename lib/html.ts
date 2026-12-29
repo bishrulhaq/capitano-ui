@@ -91,7 +91,11 @@ const buttonOf = (panel: HTMLElement) =>
         `[popovertarget="${CSS.escape(panel.id)}"]`,
       )
     : null;
-const placed = () => CSS.supports("position-area: block-end");
+/** Whether the styles put this panel at its button by themselves. */
+const placed = (panel: HTMLElement) => {
+  const area = getComputedStyle(panel).getPropertyValue("position-area");
+  return !!area && area !== "none";
+};
 
 function toggled(event: Event) {
   const panel = event.target as HTMLElement;
@@ -101,7 +105,7 @@ function toggled(event: Event) {
   if ((event as ToggleEvent).newState !== "open") return;
   const button = buttonOf(panel);
   // New browsers keep it at its button by themselves.
-  if (button && !placed())
+  if (button && !placed(panel))
     stops.set(panel, floatWith(panel, button, panel.dataset.align === "end"));
   if (panel.matches(".cu-menu-list")) floatRows(panel)[0]?.focus();
 }
@@ -222,8 +226,13 @@ function pressed(event: MouseEvent) {
     const part = button.closest(".cu-number");
     const input = part?.querySelector("input");
     if (plain(part) && input) {
-      if (button.dataset.step === "up") input.stepUp();
-      else input.stepDown();
+      // A field with step="any" has no step to take, and says so by throwing.
+      try {
+        if (button.dataset.step === "up") input.stepUp();
+        else input.stepDown();
+      } catch {
+        return;
+      }
       say(input, "input", "change");
     }
   } else if (button.matches('[role="menuitem"]')) {
@@ -240,7 +249,13 @@ function pressed(event: MouseEvent) {
     button.setAttribute("aria-pressed", String(show));
     button.textContent = show ? "Hide" : "Show";
   } else if (button.matches('.cu-errors a[href^="#"]')) {
-    const key = decodeURIComponent(button.getAttribute("href")!.slice(1));
+    if (!plain(button.closest(".cu-errors"))) return;
+    let key = button.getAttribute("href")!.slice(1);
+    try {
+      key = decodeURIComponent(key);
+    } catch {
+      // A stray % in the address: the field may still be named just so.
+    }
     if (key && goToField(key)) event.preventDefault();
   }
 }

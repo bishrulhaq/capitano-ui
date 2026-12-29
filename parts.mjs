@@ -21,7 +21,6 @@ import {
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
-import { transform } from "lightningcss";
 import { build, minifySync } from "vite";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -676,14 +675,36 @@ const page = await build({
 const [script] = (Array.isArray(page) ? page[0] : page).output;
 writeFileSync(join(pkg, "html.js"), squeeze("html.js", script.code));
 
-// 6. The styles without comments and spaces, for a <link> to a CDN.
+// 6. The styles without comments and spaces, for a <link> to a CDN. Nothing
+// else changes: every rule and value stays as written, in its order. A tool
+// that rewrites styles for a list of browsers took out the -webkit- twin of
+// backdrop-filter, which Safari before 18 needs, and fallback values.
+function squeezeCss(css) {
+  // Text in quotes is set aside, so that no space in it is touched.
+  const quoted = [];
+  return (
+    css
+      .replace(
+        /\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g,
+        (part) =>
+          part.startsWith("/*") ? " " : `\0${quoted.push(part) - 1}\0`,
+      )
+      .replace(/\s+/g, " ")
+      // "--name: ;" is an empty value, and keeps its space.
+      .replace(/: (?=[;}])/g, ":\0s\0")
+      .replace(/ ?([{};,]) ?/g, "$1")
+      .replace(/\( /g, "(")
+      .replace(/ \)/g, ")")
+      .replace(/: /g, ":")
+      .replace(/;}/g, "}")
+      .replace(/\0s\0/g, " ")
+      .trim()
+      .replace(/\0(\d+)\0/g, (_, at) => quoted[at]) + "\n"
+  );
+}
 writeFileSync(
   join(pkg, "styles.min.css"),
-  transform({
-    filename: "styles.css",
-    code: readFileSync(join(pkg, "styles.css")),
-    minify: true,
-  }).code,
+  squeezeCss(readFileSync(join(pkg, "styles.css"), "utf8")),
 );
 
 console.log(

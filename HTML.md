@@ -114,7 +114,7 @@ The server, or your own script, writes `aria-pressed`. `data-loose` on the group
 </span>
 ```
 
-Opens and closes without a script. `data-divide` draws a line above a row, `data-danger` is for deleting, and a `<small>` at the end of a row is a hint. The script adds arrow keys, and in older browsers it also puts the list at its button. There, `data-align="end"` on the list lines it up with the end of the button.
+Opens and closes without a script. `data-divide` draws a line above a row, `data-danger` is for deleting, and a `<small>` at the end of a row is a hint. `data-align="end"` on the list lines it up with the end of the button. The script adds arrow keys, and in older browsers it also puts the list at its button.
 
 ## Popover
 
@@ -137,6 +137,8 @@ Opens and closes without a script. `data-divide` draws a line above a row, `data
   </div>
 </span>
 ```
+
+`data-align="end"` on the card lines it up with the end of the button, as for a menu.
 
 ## Dialog
 
@@ -356,7 +358,24 @@ The script keeps the count, and shows the password. Words after the field, such 
   </i>
   <span>Email me news<small>Once a month</small></span>
 </label>
+<label class="cu-check" data-invalid>
+  <input
+    type="checkbox"
+    name="accept"
+    value="1"
+    aria-invalid="true"
+    aria-describedby="accept-error"
+  />
+  <i aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+  </i>
+  <span>
+    I accept the terms<small id="accept-error">You must accept them</small>
+  </span>
+</label>
 ```
+
+With `data-invalid` the last `<small>` is the error. Name its `id` in `aria-describedby`, so that it is read out with the checkbox.
 
 ## Switch
 
@@ -443,9 +462,50 @@ The script keeps the count, and shows the password. Words after the field, such 
     <span>Dunes</span>
   </label>
 </fieldset>
+<fieldset class="cu-radio" data-look="pictures">
+  <legend>Background</legend>
+  <fieldset>
+    <legend>Scenes</legend>
+    <div>
+      <label>
+        <input type="radio" name="background" value="dusk" checked />
+        <i aria-hidden="true"></i>
+        <img src="/covers/dusk.webp" alt="" />
+        <span>Dusk</span>
+      </label>
+      <label>
+        <input type="radio" name="background" value="forest" />
+        <i aria-hidden="true"></i>
+        <img src="/covers/forest.webp" alt="" />
+        <span>Forest</span>
+      </label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Colors</legend>
+    <div>
+      <label>
+        <input type="radio" name="background" value="sky" />
+        <i aria-hidden="true"></i>
+        <svg viewBox="0 0 4 3" aria-hidden="true">
+          <rect width="4" height="3" fill="#2f7de1" />
+        </svg>
+        <span>Sky</span>
+      </label>
+      <div class="cu-radio-more">
+        <label class="cu-btn cu-file" data-variant="outline">
+          <span class="cu-btn-face">Upload</span>
+          <input type="file" name="picture" accept="image/*" />
+        </label>
+      </div>
+    </div>
+  </fieldset>
+</fieldset>
 ```
 
 `data-flow="across"` puts a plain list in a row. A `<p>` at the end is a hint, and with `data-invalid` on the fieldset it is the error.
+
+For options under headings, give each set a `<fieldset>` of its own, with a `<legend>` and its options in a `<div>`. A picture can also be an `<svg>`, such as one filled with a color. `cu-radio-more` holds one more item after the last option: here a button to upload a picture, which needs `css/file-button.css`.
 
 ## Segmented control
 
@@ -788,7 +848,7 @@ A link covers its whole row. What is in `cu-acts` stays separate. `data-look="ca
 </div>
 ```
 
-In a place narrower than 480 pixels each row becomes a card, and `data-label` is shown before each value. The roles look like too much, but some browsers forget the table without them. `data-plain` keeps it a table that scrolls; then add `tabindex="0" role="region"` and an `aria-label`.
+In a place narrower than 480 pixels each row becomes a card, and `data-label` is shown before each value. Headings that sort stay in sight there, as a row of links above the cards. The roles look like too much, but some browsers forget the table without them. `data-plain` keeps it a table that scrolls; then add `tabindex="0" role="region"` and an `aria-label`.
 
 ## Card and section
 

@@ -12,6 +12,7 @@
     Marquee,
     Modal,
     MorphSwitch,
+    RadioGroup,
     ScrollReveal,
     SelectMenu,
     SignalCard,
@@ -120,6 +121,18 @@
     <MorphSwitch id="switch" bind:checked={on} label="Sound" /><output id="on">
       {on}
     </output>
+    <Checkbox id="wrong" label="Terms" error="Needed" />
+    <RadioGroup
+      id="sets"
+      label="Sets"
+      look="pictures"
+      options={[
+        { value: "a", label: "A", group: "One" },
+        { value: "b", label: "B", group: "Two" },
+      ]}
+    >
+      <b class="slot-more">More {count}</b>
+    </RadioGroup>
     <SelectMenu
       id="select"
       bind:value={pick}

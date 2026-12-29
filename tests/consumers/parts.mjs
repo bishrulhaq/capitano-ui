@@ -69,6 +69,16 @@ export async function checkParts(p, name) {
   assert.equal(await p.locator("#rich .slot-icon").count(), 1);
   await p.locator("#rich .slot-body").click();
   assert.deepEqual(await got(() => window.capLog), ["inner"]);
+  // Content after a list of options: once, in the last set, and it follows
+  // the page as any other content does.
+  assert.equal(await p.locator("#wrong small").innerText(), "Needed");
+  await p.waitForFunction(
+    () =>
+      document.querySelector(
+        "#sets fieldset:last-of-type > div > .cu-radio-more .slot-more",
+      )?.textContent === "More 2",
+  );
+  assert.equal(await p.locator("#sets .cu-radio-more").count(), 1);
   const busy = (id) =>
     got((id) => document.getElementById(id).getAttribute("aria-busy"), id);
   assert.equal(await busy("bare"), "true", name + " bare attribute is true");

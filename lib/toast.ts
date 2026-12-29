@@ -111,7 +111,12 @@ export function toast(message: string | ToastOptions) {
       const form = make("form");
       form.method = "post";
       form.action = address!;
-      for (const [name, value] of Object.entries(given.fields ?? {})) {
+      const { fields } = given;
+      const pairs =
+        fields && typeof fields === "object" && !Array.isArray(fields)
+          ? Object.entries(fields).slice(0, 50)
+          : [];
+      for (const [name, value] of pairs) {
         const field = make("input");
         field.type = "hidden";
         field.name = name;

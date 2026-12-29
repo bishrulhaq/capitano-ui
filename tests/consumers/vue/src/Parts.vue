@@ -13,6 +13,7 @@ import {
   Marquee,
   Modal,
   MorphSwitch,
+  RadioGroup,
   ScrollReveal,
   SelectMenu,
   SignalCard,
@@ -109,6 +110,17 @@ Object.assign(window, {
     <MorphSwitch id="switch" v-model="on" label="Sound" /><output id="on">{{
       on
     }}</output>
+    <Checkbox id="wrong" label="Terms" error="Needed" />
+    <RadioGroup
+      id="sets"
+      label="Sets"
+      look="pictures"
+      :options="[
+        { value: 'a', label: 'A', group: 'One' },
+        { value: 'b', label: 'B', group: 'Two' },
+      ]"
+      ><b class="slot-more">More {{ count }}</b></RadioGroup
+    >
     <SelectMenu
       id="select"
       v-model="pick"

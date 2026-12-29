@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { transform } from "lightningcss";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as UI from "../../package/index.js";
@@ -69,6 +70,78 @@ test("fields work in a form before any script", () => {
   assert.doesNotMatch(html("TextField", { label: "Title" }), /placeholder/);
 });
 
+test("a checkbox says what is wrong", () => {
+  const box = html("Checkbox", {
+    label: "Terms",
+    hint: "Short",
+    error: "You must accept them",
+  });
+  assert.match(box, /^<label class="cu-check" data-invalid="">/);
+  assert.match(box, /aria-invalid="true"/);
+  const [, id] = box.match(/aria-describedby="([^"]+)"/);
+  assert.ok(
+    box.includes(
+      `<small>Short</small><small id="${id}">You must accept them</small>`,
+    ),
+    box,
+  );
+  assert.doesNotMatch(
+    html("Checkbox", { label: "Terms", hint: "Short" }),
+    /data-invalid|aria-invalid|aria-describedby/,
+  );
+});
+
+test("radios sit under headings, with one more item after the last", () => {
+  // Only what holds the options: each option is an L.
+  const shape = (props) =>
+    html("RadioGroup", { label: "Pick", name: "pick", ...props })
+      .replace(/<label[^>]*>.*?<\/label>/g, "L")
+      .replace(/ (name|id|aria-[a-z]+)="[^"]*"/g, "");
+  const more = h("b", null, "more");
+  const options = [
+    { value: "a", label: "A", group: "One" },
+    { value: "b", label: "B", group: "One" },
+    { value: "c", label: "C" },
+    { value: "d", label: "D", group: "Two" },
+  ];
+  assert.equal(
+    shape({ options, children: more }),
+    '<fieldset class="cu-radio"><legend>Pick</legend>' +
+      "<fieldset><legend>One</legend><div>LL</div></fieldset>L" +
+      "<fieldset><legend>Two</legend><div>L" +
+      '<div class="cu-radio-more"><b>more</b></div></div></fieldset></fieldset>',
+  );
+  // With no headings the markup is as it was, and the item is last.
+  const plain = options.map(({ value, label }) => ({ value, label }));
+  assert.equal(
+    shape({ options: plain }),
+    '<fieldset class="cu-radio"><legend>Pick</legend>LLLL</fieldset>',
+  );
+  assert.equal(
+    shape({ options: plain, children: more, hint: "Any" }),
+    '<fieldset class="cu-radio"><legend>Pick</legend>LLLL' +
+      '<div class="cu-radio-more"><b>more</b></div><p>Any</p></fieldset>',
+  );
+  // It is drawn once, also with no options at all.
+  assert.equal(
+    shape({ options: [], children: more }),
+    '<fieldset class="cu-radio"><legend>Pick</legend>' +
+      '<div class="cu-radio-more"><b>more</b></div></fieldset>',
+  );
+  // A heading is text. Anything else is no heading.
+  for (const group of [{ a: 1 }, 7, "", null, ["x"]])
+    assert.equal(
+      shape({ options: [{ value: "a", label: "A", group }] }),
+      '<fieldset class="cu-radio"><legend>Pick</legend>L</fieldset>',
+    );
+  assert.match(
+    html("RadioGroup", {
+      options: [{ value: "a", label: "A", group: "<b>x</b>" }],
+    }),
+    /<legend>&lt;b&gt;x&lt;\/b&gt;<\/legend>/,
+  );
+});
+
 test("a color that is no color does not reach a swatch", () => {
   const box = html("Swatches", {
     options: [{ value: "x", label: "X", color: "url(https://example.test)" }],
@@ -82,11 +155,37 @@ test("the minified files say the same as the readable ones", () => {
   const classes = (css) =>
     [...new Set(css.match(/\.c(?:u|ap)-[\w-]+/g))].toSorted();
   const small = read("styles.min.css");
-  assert.deepEqual(
-    classes(small),
-    classes(read("styles.css").replace(/\/\*[\s\S]*?\*\//g, "")),
-  );
+  const full = read("styles.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.deepEqual(classes(small), classes(full));
   assert.ok(small.length < read("styles.css").length * 0.85);
+  // Read by a real parser, both are the same rules in the same order.
+  const rules = (css) =>
+    transform({ filename: "styles.css", code: Buffer.from(css) })
+      .code.toString()
+      .replace(/\s+/g, " ")
+      .replace(/ ?([,()]) ?/g, "$1");
+  const [one, other] = [rules(small), rules(full)];
+  const at = [...one].findIndex((letter, i) => letter !== other[i]);
+  assert.ok(
+    one === other,
+    `differ at ${at}: ${one.slice(at - 60, at + 60)} | ${other.slice(at - 60, at + 60)}`,
+  );
+  // And nothing that an older browser needs was taken out on the way: a
+  // prefixed twin, or a first value for the ones that do not know the second.
+  const count = (css, word) => css.split(word).length - 1;
+  for (const word of ["-webkit-", "-moz-", "font-size:", "content:"])
+    assert.equal(count(small, word), count(full, word), word);
+  // Every declaration is still there. Only the last one of a rule lost its
+  // semicolon.
+  assert.equal(
+    count(small, ";"),
+    count(full, ";") - full.match(/;\s*}/g).length,
+  );
+  // An empty value keeps its space: older browsers refuse "--name:;".
+  const empty = (css) => (css.match(/--[\w-]+:\s+[;}]/g) ?? []).length;
+  assert.ok(empty(full) > 0);
+  assert.equal(empty(small), empty(full));
+  assert.doesNotMatch(small, /--[\w-]+:[;}]/);
   // The license of Preact stays with its code.
   assert.match(read("elements.js"), /^\/\*! Contains Preact/);
 });

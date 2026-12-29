@@ -143,6 +143,80 @@ export async function checkForms(page, engine) {
     assert.equal(await field.isChecked(), true);
   });
 
+  await check("a checkbox says what is wrong", async () => {
+    await show("Checkbox", {
+      label: "Terms",
+      hint: "Read them first",
+      error: "You must accept them",
+    });
+    const field = box.getByRole("checkbox", { name: "Terms" });
+    assert.equal(await field.getAttribute("aria-invalid"), "true");
+    assert.equal(
+      await field.evaluate(
+        (el) =>
+          document.getElementById(el.getAttribute("aria-describedby"))
+            .textContent,
+      ),
+      "You must accept them",
+    );
+    // The error is red, and the hint above it is not.
+    const [hint, error] = await box
+      .locator("small")
+      .evaluateAll((lines) =>
+        lines.map((line) => getComputedStyle(line).color),
+      );
+    assert.notEqual(error, hint);
+  });
+
+  await check("radios under headings are one group", async () => {
+    await show(
+      "RadioGroup",
+      {
+        label: "Background",
+        name: "bg",
+        look: "pictures",
+        defaultValue: "a",
+        options: [
+          { value: "a", label: "A", group: "Scenes" },
+          { value: "b", label: "B", group: "Scenes" },
+          { value: "c", label: "C", group: "Colors" },
+        ],
+        children: "More",
+      },
+      ["onChange"],
+    );
+    for (const name of ["Background", "Scenes", "Colors"])
+      assert.equal(await box.getByRole("group", { name }).count(), 1, name);
+    // The arrow keys go on from one set into the next.
+    await box.locator('input[value="b"]').focus();
+    await page.keyboard.press("ArrowRight");
+    await logged("c");
+    // A heading stands above its options, and the item after the last
+    // option is as large as a picture would be.
+    const [head, first, last, more] = await box
+      .locator("fieldset fieldset")
+      .last()
+      .evaluate((set) =>
+        [
+          set.querySelector("legend"),
+          set.querySelector("label"),
+          set.querySelector("label i"),
+          set.querySelector(".cu-radio-more"),
+        ].map((part) => {
+          const box = part.getBoundingClientRect();
+          return [box.left, box.top, box.width, box.height].map(Math.round);
+        }),
+      );
+    assert.ok(head[1] + head[3] <= first[1], "the heading is above");
+    assert.ok(
+      more[1] > first[1] || more[0] >= first[0] + first[2],
+      "one more item, after the last option",
+    );
+    assert.equal(more[2], first[2], "as wide as an option");
+    assert.ok(Math.abs(more[3] - more[2] * 0.75) <= 1, "four to three");
+    assert.ok(last[2] > 0);
+  });
+
   await check("toggles are pressed one at a time, or several", async () => {
     await show("ToggleGroup", {}, ["onChange"]);
     await button("Bold").click();

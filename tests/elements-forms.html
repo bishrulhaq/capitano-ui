@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-cap-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <title>Capitano elements in a form</title>
+    <link rel="stylesheet" href="/styles.min.css" />
+    <script type="module" src="/elements.js"></script>
+    <script type="module" src="/html.js"></script>
+  </head>
+  <body>
+    <cap-toaster></cap-toaster>
+    <!-- Problems as a server writes them. html.js gives these the focus, and
+         leaves the ones of the tag after them alone. -->
+    <div class="cu-errors" id="written" role="alert" tabindex="-1">
+      <strong>Check the form</strong>
+      <ul>
+        <li><a href="#100%">An address that is no address</a></li>
+        <li><a href="#seats-field">Seats</a></li>
+      </ul>
+    </div>
+    <cap-form-errors
+      id="problems"
+      title="Check the form"
+      focus="false"
+      problems='[{ "message": "Name is missing", "field": "name" }]'
+    ></cap-form-errors>
+    <form id="form" action="/sent">
+      <cap-text-field label="Name" name="name" default-value="Ada">
+      </cap-text-field>
+      <cap-number-field
+        id="guests"
+        label="Guests"
+        name="guests"
+        default-value="4"
+        min="1"
+        max="9"
+      ></cap-number-field>
+      <cap-code-field id="code" label="Code" name="code" length="6">
+      </cap-code-field>
+      <cap-range-field
+        id="volume"
+        label="Volume"
+        name="volume"
+        default-value="40"
+        unit="%"
+      ></cap-range-field>
+      <cap-select-field
+        label="Subject"
+        name="subject"
+        default-value="bio"
+        options='[
+          { "value": "bio", "label": "Biology" },
+          { "value": "chem", "label": "Chemistry" }
+        ]'
+      ></cap-select-field>
+      <cap-segmented-control
+        id="period"
+        label="Period"
+        name="period"
+        default-value="day"
+        options='[
+          { "value": "day", "label": "Day" },
+          { "value": "week", "label": "Week" }
+        ]'
+      ></cap-segmented-control>
+      <cap-chips
+        id="topic"
+        label="Topics"
+        name="topic"
+        pick="many"
+        default-value='["a"]'
+        options='[
+          { "value": "a", "label": "Algebra" },
+          { "value": "b", "label": "Botany" }
+        ]'
+      ></cap-chips>
+      <cap-swatches
+        id="color"
+        label="Color"
+        name="color"
+        default-value="sea"
+        options='[
+          { "value": "sea", "label": "Sea", "color": "#3399cc" },
+          { "value": "moss", "label": "Moss", "color": "#66aa88" }
+        ]'
+      ></cap-swatches>
+      <cap-checkbox label="News" name="news" value="1" default-checked>
+      </cap-checkbox>
+      <cap-morph-switch id="sound" label="Sound" name="sound" initial>
+      </cap-morph-switch>
+      <cap-radio-group
+        id="plan"
+        label="Plan"
+        name="plan"
+        default-value="pro"
+        options='[
+          { "value": "free", "label": "Free" },
+          { "value": "pro", "label": "Pro" }
+        ]'
+      ></cap-radio-group>
+      <cap-checkbox
+        id="terms"
+        label="Terms"
+        name="terms"
+        value="1"
+        error="You must accept them"
+      ></cap-checkbox>
+      <cap-radio-group
+        id="scene"
+        label="Background"
+        name="scene"
+        look="pictures"
+        default-value="dusk"
+        options='[
+          { "value": "dusk", "label": "Dusk", "group": "Scenes" },
+          { "value": "sky", "label": "Sky", "group": "Colors" }
+        ]'
+      >
+        <cap-file-button label="Upload" name="picture"></cap-file-button>
+      </cap-radio-group>
+
+      <!-- The same part as a server writes it. html.js runs this one. -->
+      <div class="cu-input cu-number" id="seats">
+        <label for="seats-field">Seats</label>
+        <div class="cu-input-box">
+          <button
+            type="button"
+            class="cu-number-step"
+            data-step="down"
+            aria-label="One less"
+          ></button>
+          <input
+            id="seats-field"
+            type="number"
+            name="seats"
+            value="2"
+            min="0"
+            max="10"
+          />
+          <button
+            type="button"
+            class="cu-number-step"
+            data-step="up"
+            aria-label="One more"
+          ></button>
+        </div>
+      </div>
+      <div class="cu-input cu-number" id="any">
+        <label for="any-field">Any</label>
+        <div class="cu-input-box">
+          <input id="any-field" type="number" name="any" step="any" />
+          <button
+            type="button"
+            class="cu-number-step"
+            data-step="up"
+            aria-label="One more"
+          ></button>
+        </div>
+      </div>
+    </form>
+  </body>
+</html>

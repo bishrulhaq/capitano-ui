@@ -1,5 +1,10 @@
 /* component: base */
-:where(button[class^="cu-"], [class^="cu-"] button) {
+/* A cu- class counts wherever it stands among the classes of an element, so
+   plain HTML can put its own classes first. */
+:where(
+  button:is([class^="cu-"], [class*=" cu-"]),
+  :is([class^="cu-"], [class*=" cu-"]) button
+) {
   background: none;
   border: 0;
   padding: 0;
@@ -7,8 +12,8 @@
   color: inherit;
   cursor: pointer;
 }
-[class^="cu-"],
-[class^="cu-"] * {
+:is([class^="cu-"], [class*=" cu-"]),
+:is([class^="cu-"], [class*=" cu-"]) * {
   box-sizing: border-box;
 }
 /* Read out, but not shown. */
@@ -813,8 +818,8 @@
 }
 /* component: motion */
 @media (prefers-reduced-motion: reduce) {
-  [class^="cu-"],
-  [class^="cu-"] * {
+  :is([class^="cu-"], [class*=" cu-"]),
+  :is([class^="cu-"], [class*=" cu-"]) * {
     animation: none !important;
     transition: none !important;
   }
@@ -1761,7 +1766,9 @@ button:hover > .cu-glyph[data-animate][data-trigger="hover"] > span {
 [data-cap-mode="light"] {
   --cu-scheme: light;
 }
-:where([class^="cu-"] :is(input, select, textarea, progress)) {
+:where(
+  :is([class^="cu-"], [class*=" cu-"]) :is(input, select, textarea, progress)
+) {
   color-scheme: var(--cu-scheme);
 }
 /* With no mode and no theme set, the colors follow the color-scheme of the
@@ -2925,7 +2932,7 @@ cap-modal:not(:defined) {
   gap: 9px;
   width: 100%;
   padding: 7px 10px;
-  text-align: left;
+  text-align: start;
 }
 .cu-command [role="option"] span {
   flex: 1;
@@ -2948,6 +2955,10 @@ cap-modal:not(:defined) {
   border-radius: 10px;
   background: var(--p-soft);
   box-shadow: inset 3px 0 var(--p-accent);
+}
+.cu-command [role="listbox"] > i:dir(rtl),
+.cu-command [role="listbox"]:not(:has(> i)) [aria-selected="true"]:dir(rtl) {
+  box-shadow: inset -3px 0 var(--p-accent);
 }
 .cu-command [role="listbox"][aria-busy="true"] {
   opacity: 0.6;
@@ -3068,7 +3079,7 @@ cap-modal:not(:defined) {
   gap: 12px;
   width: 100%;
   padding: 11px 14px;
-  text-align: left;
+  text-align: start;
   font-weight: 550;
 }
 .cu-accordion button b {
@@ -6628,7 +6639,7 @@ a.cu-btn {
 }
 .cu-input-foot small {
   flex: none;
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: inherit;
   font-variant-numeric: tabular-nums;
 }
@@ -6755,6 +6766,13 @@ a.cu-btn {
   color: color-mix(in srgb, currentColor 64%, transparent);
   font-size: 12.5px;
 }
+.cu-check[data-invalid] i {
+  outline: 2px solid var(--cap-danger, #e5484d);
+  outline-offset: 1px;
+}
+.cu-check[data-invalid] small:last-child {
+  color: color-mix(in srgb, var(--cap-danger, #e5484d) 72%, currentColor);
+}
 .cu-check[data-disabled] {
   opacity: 0.5;
   cursor: not-allowed;
@@ -6763,7 +6781,7 @@ a.cu-btn {
 .cu-radio {
   --b-accent: var(--cu-accent, var(--cap-accent));
   display: grid;
-  gap: 10px;
+  gap: 0 10px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -6777,7 +6795,13 @@ a.cu-btn {
 .cu-radio[data-flow="across"] {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 20px;
+  gap: 0 20px;
+}
+/* The space between two rows is a margin of the lower one and no gap.
+   Browsers do not agree on whether the legend is a row of its own, and a gap
+   would then be there in one of them and missing in the next. */
+.cu-radio > :not(legend) {
+  margin-top: 10px;
 }
 .cu-radio legend {
   float: left;
@@ -6786,7 +6810,49 @@ a.cu-btn {
   padding: 0;
   font-weight: 550;
 }
-.cu-radio label {
+/* Options under a heading: each set is a fieldset of its own, and its options
+   are in a div that is laid out as the whole group is. The set itself is no
+   grid, as browsers do not agree on where its legend then goes. */
+.cu-radio fieldset {
+  flex: 1 0 100%;
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+.cu-radio fieldset > legend {
+  float: none;
+  width: auto;
+  margin-bottom: 8px;
+  color: color-mix(in srgb, currentColor 64%, transparent);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.cu-radio fieldset > div {
+  display: grid;
+  gap: 10px;
+}
+.cu-radio[data-flow="across"] fieldset > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+/* One more item after the last option, such as a button to upload a
+   picture. The rules for the options leave what is in it alone. */
+.cu-radio-more {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+.cu-radio:is([data-look="cards"], [data-look="pictures"]) .cu-radio-more {
+  justify-items: stretch;
+}
+.cu-radio[data-look="pictures"] .cu-radio-more {
+  align-self: start;
+  aspect-ratio: 4 / 3;
+}
+.cu-radio label:where(:not(.cu-radio-more *)) {
   position: relative;
   display: inline-flex;
   align-items: flex-start;
@@ -6794,7 +6860,7 @@ a.cu-btn {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.cu-radio input {
+.cu-radio input:where(:not(.cu-radio-more *)) {
   position: absolute;
   inset-inline-start: 0;
   top: 0;
@@ -6804,7 +6870,7 @@ a.cu-btn {
   opacity: 0;
   cursor: inherit;
 }
-.cu-radio i {
+.cu-radio i:where(:not(.cu-radio-more *)) {
   flex: none;
   display: grid;
   place-items: center;
@@ -6818,7 +6884,7 @@ a.cu-btn {
   backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
   transition: border-color calc(0.15s / var(--cu-speed, 1));
 }
-.cu-radio i::after {
+.cu-radio i:where(:not(.cu-radio-more *))::after {
   content: "";
   width: 10px;
   height: 10px;
@@ -6829,21 +6895,21 @@ a.cu-btn {
   transition: scale calc(0.2s / var(--cu-speed, 1))
     cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.cu-radio input:checked + i {
+.cu-radio input:where(:not(.cu-radio-more *)):checked + i {
   border-color: var(--b-accent);
 }
-.cu-radio input:checked + i::after {
+.cu-radio input:where(:not(.cu-radio-more *)):checked + i::after {
   scale: 1;
 }
-.cu-radio input:focus-visible + i {
+.cu-radio input:where(:not(.cu-radio-more *)):focus-visible + i {
   outline: 2px solid var(--b-accent);
   outline-offset: 2px;
 }
-.cu-radio label span {
+.cu-radio label:where(:not(.cu-radio-more *)) span {
   display: grid;
   gap: 2px;
 }
-.cu-radio small {
+.cu-radio small:where(:not(.cu-radio-more *)) {
   color: color-mix(in srgb, currentColor 64%, transparent);
   font-size: 12.5px;
 }
@@ -6853,7 +6919,7 @@ a.cu-btn {
   cursor: not-allowed;
 }
 .cu-radio > p {
-  margin: 0;
+  margin: 10px 0 0;
   color: color-mix(in srgb, currentColor 68%, transparent);
   font-size: 12.5px;
 }
@@ -6861,13 +6927,14 @@ a.cu-btn {
   color: color-mix(in srgb, var(--cap-danger, #e5484d) 72%, currentColor);
 }
 /* Cards: a box for each option. */
-.cu-radio[data-look="cards"] {
+.cu-radio[data-look="cards"],
+.cu-radio[data-look="cards"] fieldset > div {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
 }
 .cu-radio:is([data-look="cards"], [data-look="pictures"]) > :is(legend, p) {
   grid-column: 1 / -1;
 }
-.cu-radio[data-look="cards"] label {
+.cu-radio[data-look="cards"] label:where(:not(.cu-radio-more *)) {
   padding: 14px;
   border: 1px solid
     var(--cap-edge, color-mix(in srgb, currentColor 16%, transparent));
@@ -6877,51 +6944,60 @@ a.cu-btn {
     background calc(0.2s / var(--cu-speed, 1)),
     border-color calc(0.2s / var(--cu-speed, 1));
 }
-.cu-radio[data-look="cards"] input {
+.cu-radio[data-look="cards"] input:where(:not(.cu-radio-more *)) {
   inset-inline-start: 14px;
   top: 14px;
 }
-.cu-radio[data-look="cards"] label > :is(svg, img) {
+.cu-radio[data-look="cards"]
+  label:where(:not(.cu-radio-more *))
+  > :is(svg, img) {
   flex: none;
   width: 20px;
   height: 20px;
 }
-.cu-radio[data-look="cards"] label:hover {
+.cu-radio[data-look="cards"] label:where(:not(.cu-radio-more *)):hover {
   background: color-mix(in srgb, currentColor 9%, transparent);
 }
-.cu-radio[data-look="cards"] label:has(:checked) {
+.cu-radio[data-look="cards"] label:where(:not(.cu-radio-more *)):has(:checked) {
   border-color: var(--cap-edge, var(--b-accent));
   background: color-mix(in srgb, var(--b-accent) 14%, transparent);
 }
 /* Pictures: the image is the option, and the circle sits in its corner. */
-.cu-radio[data-look="pictures"] {
+.cu-radio[data-look="pictures"],
+.cu-radio[data-look="pictures"] fieldset > div {
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
 }
-.cu-radio[data-look="pictures"] label {
+.cu-radio[data-look="pictures"] label:where(:not(.cu-radio-more *)) {
   display: grid;
   align-content: start;
   gap: 6px;
   font-size: 13px;
 }
-.cu-radio[data-look="pictures"] :is(input, i) {
+.cu-radio[data-look="pictures"] :is(input, i):where(:not(.cu-radio-more *)) {
   position: absolute;
   inset-inline-start: 7px;
   top: 7px;
 }
-.cu-radio[data-look="pictures"] i {
+.cu-radio[data-look="pictures"] i:where(:not(.cu-radio-more *)) {
   border-color: #fff;
   background: #0006;
 }
-.cu-radio[data-look="pictures"] input:checked + i {
+.cu-radio[data-look="pictures"]
+  input:where(:not(.cu-radio-more *)):checked
+  + i {
   background: #fff;
 }
-.cu-radio[data-look="pictures"] label > :is(img, svg) {
+.cu-radio[data-look="pictures"]
+  label:where(:not(.cu-radio-more *))
+  > :is(img, svg) {
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: calc(12px * var(--cap-radius-scale, 1));
   object-fit: cover;
 }
-.cu-radio[data-look="pictures"] label:has(:checked) > :is(img, svg) {
+.cu-radio[data-look="pictures"]
+  label:where(:not(.cu-radio-more *)):has(:checked)
+  > :is(img, svg) {
   outline: 3px solid var(--b-accent);
   outline-offset: 2px;
 }
@@ -7027,7 +7103,7 @@ a.cu-btn {
     hsl(var(--av-hue, 220) 62% 54%),
     hsl(calc(var(--av-hue, 220) + 28) 56% 38%)
   );
-  box-shadow: inset 0 1px 0 #ffffff47;
+  box-shadow: inset 0 1px 0 var(--cap-sheen, #ffffff47);
   font-family: var(--cap-font, inherit);
   font-size: calc(var(--av, 40px) * 0.38);
   font-weight: 620;
@@ -7048,7 +7124,7 @@ a.cu-btn {
 }
 .cu-avatar i {
   position: absolute;
-  right: -1px;
+  inset-inline-end: -1px;
   bottom: -1px;
   width: 28%;
   height: 28%;
@@ -7107,7 +7183,8 @@ a.cu-btn {
 .cu-avatar-more {
   color: inherit;
   background: color-mix(in srgb, currentColor 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
+  box-shadow: inset 0 0 0 1px
+    var(--cap-edge, color-mix(in srgb, currentColor 20%, transparent));
   -webkit-backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
   backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
   font-size: calc(var(--av, 40px) * 0.32);
@@ -7186,15 +7263,32 @@ a.cu-btn {
   padding: 0 10px;
 }
 /* Plain HTML: new browsers put the list at its button by themselves, and
-   html.js does it in the others. */
+   html.js does it in the others. It lines up with the side where a line of
+   the list itself starts, or where it ends with data-align="end". */
 @supports (position-area: block-end) {
   .cu-menu-list:not([data-live]) {
-    position-area: block-end span-inline-end;
+    position-area: bottom span-right;
     position-try-fallbacks:
       flip-block,
       flip-inline,
       flip-block flip-inline;
     margin: 6px 0;
+  }
+  .cu-menu-list:not([data-live]):dir(rtl),
+  .cu-menu-list:not([data-live])[data-align="end"]:dir(ltr) {
+    position-area: bottom span-left;
+  }
+  .cu-menu-list:not([data-live])[data-align="end"]:dir(rtl) {
+    position-area: bottom span-right;
+  }
+}
+/* Firefox loses the button of a list that reads the other way than the page.
+   html.js puts that one in its place. */
+@supports (position-area: block-end) and (-moz-appearance: none) {
+  :root:dir(ltr) .cu-menu-list:not([data-live]):dir(rtl),
+  :root:dir(rtl) .cu-menu-list:not([data-live]):dir(ltr) {
+    position-area: none;
+    margin: 0;
   }
 }
 .cu-menu-trigger:has(+ .cu-menu-list:popover-open) svg {
@@ -7839,10 +7933,9 @@ button.cu-toggle {
   font-size: 13.5px;
   text-align: start;
 }
+/* A legend that is not floated stands above the chips in every browser. */
 .cu-chips > legend:not(.cu-said) {
-  float: left;
-  width: 100%;
-  margin-bottom: 2px;
+  margin-bottom: 10px;
   padding: 0;
   font-size: 14px;
   font-weight: 550;
@@ -8305,9 +8398,7 @@ button.cu-toggle {
   text-align: start;
 }
 .cu-swatches > legend:not(.cu-said) {
-  float: left;
-  width: 100%;
-  margin-bottom: 2px;
+  margin-bottom: 6px;
   padding: 0;
   font-weight: 550;
 }
@@ -8667,6 +8758,33 @@ button.cu-toggle {
     position: absolute;
     width: 1px;
     height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Headings that sort stay in sight, as a row of links above the cards. */
+  .cu-table:not([data-plain]) thead:is(:focus-within, :has(a)) {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  .cu-table:not([data-plain]) thead:is(:focus-within, :has(a)) tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    padding: 0 14px;
+  }
+  .cu-table:not([data-plain]) thead:is(:focus-within, :has(a)) th {
+    display: block;
+    padding: 4px 0;
+  }
+  .cu-table:not([data-plain]) thead:is(:focus-within, :has(a)) th:not(:has(a)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
     overflow: hidden;
     clip-path: inset(50%);
   }
@@ -9571,12 +9689,27 @@ cap-popover:not(:defined) {
 }
 @supports (position-area: block-end) {
   .cu-pop-card:not([data-live]) {
-    position-area: block-end span-inline-end;
+    position-area: bottom span-right;
     position-try-fallbacks:
       flip-block,
       flip-inline,
       flip-block flip-inline;
     margin: 6px 0;
+  }
+  .cu-pop-card:not([data-live]):dir(rtl),
+  .cu-pop-card:not([data-live])[data-align="end"]:dir(ltr) {
+    position-area: bottom span-left;
+  }
+  .cu-pop-card:not([data-live])[data-align="end"]:dir(rtl) {
+    position-area: bottom span-right;
+  }
+}
+/* As for a menu: Firefox and a card that reads the other way than the page. */
+@supports (position-area: block-end) and (-moz-appearance: none) {
+  :root:dir(ltr) .cu-pop-card:not([data-live]):dir(rtl),
+  :root:dir(rtl) .cu-pop-card:not([data-live]):dir(ltr) {
+    position-area: none;
+    margin: 0;
   }
 }
 .cu-menu-trigger:has(+ .cu-pop-card:popover-open) svg {
@@ -9776,15 +9909,26 @@ cap-popover:not(:defined) {
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  border-radius: calc(8px * var(--cap-radius-scale, 1));
+  /* The field is a little wider than its boxes. That part is cut off here, so
+     that it does not make the page wider. */
+  overflow: clip;
 }
 /* One real field. The boxes behind its letters are a picture, as wide as one
    letter with its space. */
 .cu-code-field input {
   --box: 44px;
+  --boxes: 6;
+  /* Half of the space between two letters: where the first one starts. */
+  --lead: calc((var(--box) - 1ch) / 2);
   box-sizing: content-box;
   flex: none;
-  width: calc(var(--box) * 6);
+  /* The last letter has its space after it as well. The field is that much
+     wider than its boxes, out of sight, or a full field would scroll its
+     letters away from them. */
+  width: calc(var(--box) * var(--boxes) + var(--lead) + 2px);
   height: 50px;
+  margin-right: calc(-1 * var(--lead) - 2px);
   padding: 0;
   border-radius: 0;
   background: linear-gradient(
@@ -9801,23 +9945,25 @@ cap-popover:not(:defined) {
     Consolas,
     monospace;
   letter-spacing: calc(var(--box) - 1ch);
-  text-indent: calc((var(--box) - 1ch) / 2);
-  clip-path: inset(0);
+  text-indent: var(--lead);
+  clip-path: inset(0 calc(var(--lead) + 2px) 0 0);
+  /* A code is written from the left in every language, so the first letter
+     is in the first box. */
+  direction: ltr;
 }
 .cu-code-field input[maxlength="4"] {
-  width: calc(var(--box) * 4);
+  --boxes: 4;
 }
 .cu-code-field input[maxlength="5"] {
-  width: calc(var(--box) * 5);
+  --boxes: 5;
 }
 .cu-code-field input[maxlength="8"] {
   --box: 36px;
-  width: calc(var(--box) * 8);
+  --boxes: 8;
 }
 .cu-code-field .cu-input-box:focus-within {
   outline: 2px solid var(--b-accent);
   outline-offset: 3px;
-  border-radius: 8px;
   box-shadow: none;
 }
 .cu-code-field[data-invalid] input {

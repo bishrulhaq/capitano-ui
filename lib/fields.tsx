@@ -847,6 +847,7 @@ export function FormErrors({
       ref={box}
       role="alert"
       tabIndex={-1}
+      data-live=""
     >
       <strong>{title}</strong>
       {message && <p>{message}</p>}

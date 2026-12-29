@@ -20,7 +20,8 @@ What changed in each version of `capitano-ui`. While it is in beta, names and pr
 - `Mosaic`, a background of squares in eight patterns, or drawn from your own numbers.
 - `DotFigure` and `dotSvg()`, numbers and small charts from dots as one SVG that needs no script.
 - `IconButton`, with a name for screen readers that TypeScript asks for, and `tone="danger"` on `Button`.
-- `RadioGroup` as cards or pictures with `look`, and with `hint`, `error` and `required`.
+- `RadioGroup` as cards or pictures with `look`, and with `hint`, `error` and `required`. Options with a `group` sit under a heading, and what you put inside the group is one more item after the last option, such as a button to upload a picture.
+- `Checkbox` with `error`.
 - `SlidingTabs` with links, icons and counts. A long row scrolls sideways.
 - `MorphSwitch` with `checked`, `name`, `value`, `hint`, `error` and `side`.
 - `Accordion` items with an icon, a note and a count.
@@ -32,11 +33,16 @@ What changed in each version of `capitano-ui`. While it is in beta, names and pr
 ### Changed
 
 - `elements.js` is minified. It has more parts in it and is about 89 KB (gzip).
+- The basic styles of a part now apply wherever its `cu-` class stands among the classes of an element: `class="mine cu-btn"` works as `class="cu-btn mine"` does. Before, the `cu-` class had to come first.
+- `Avatar` and the count of an `AvatarGroup` take their sheen and edge from `--cap-sheen` and `--cap-edge`, as the other parts do.
+- The rows of a `RadioGroup` are kept apart by a margin on each row, and no longer by `gap`. A `gap` of your own on `.cu-radio` now only sets the space between columns.
 
 ### Fixed
 
 - `SelectMenu` and the other parts start in the same mode on a page with no theme.
 - The text of an error is easier to read in light mode.
+- In Safari, the label of a `RadioGroup` was too close to its options. It is now as far above them as in other browsers.
+- On a right-to-left page, the titles of an `Accordion`, the rows of a `CommandMenu` and the count of a `TextField` are at the start of the line, and the status dot of an `Avatar` is at its end.
 
 ## 0.1.0-beta.3 (2026-12-29)
 

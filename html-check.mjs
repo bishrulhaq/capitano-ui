@@ -259,6 +259,48 @@ const uses = {
     await p.keyboard.press("Escape");
     await focused("Account");
     assert.equal(await p.locator("#account").isVisible(), false);
+    // It lines up with the start of the button, with its end when asked, and
+    // the other way round where the text reads from the right.
+    const side = async (align, dir) => {
+      await p.evaluate(
+        ([align, dir]) => {
+          const list = document.getElementById("account");
+          list.toggleAttribute("data-align", !!align);
+          if (align) list.dataset.align = align;
+          const menu = list.closest(".cu-menu");
+          menu.dir = dir;
+          // Room on both sides, or the list turns to the side that has some.
+          menu.style.marginLeft = "320px";
+        },
+        [align, dir],
+      );
+      await button.click();
+      await focused("Profile");
+      await p.evaluate(settle);
+      const edges = await p.evaluate(() => {
+        const list = document.getElementById("account").getBoundingClientRect();
+        const at = document
+          .querySelector('[popovertarget="account"]')
+          .getBoundingClientRect();
+        return [
+          Math.abs(list.left - at.left) < 2 ? "left" : "",
+          Math.abs(list.right - at.right) < 2 ? "right" : "",
+        ].join("");
+      });
+      await p.keyboard.press("Escape");
+      await focused("Account");
+      return edges;
+    };
+    assert.deepEqual(
+      [
+        await side("", "ltr"),
+        await side("end", "ltr"),
+        await side("", "rtl"),
+        await side("end", "rtl"),
+      ],
+      ["left", "right", "right", "left"],
+    );
+    await side("", "ltr");
     await button.click();
     await p.getByRole("menuitem", { name: "Sign out" }).click();
     await p.getByText("/sign-out").waitFor();
@@ -293,6 +335,10 @@ const uses = {
     assert.equal(await row("Elsewhere").locator("form").count(), 0);
     await send({ title: "<b>Bold</b>", life: 0 });
     assert.equal(await row("<b>Bold</b>").locator("b").count(), 0);
+    // Fields that are no list of names send nothing.
+    await send({ title: "Odd", life: 0, undo: "/x", fields: "abc" });
+    await row("Odd").waitFor();
+    assert.equal(await row("Odd").locator("form input").count(), 0);
     await send({
       title: "Moved",
       life: 0,
@@ -362,6 +408,36 @@ const uses = {
     await p.getByRole("button", { name: "Decrease guests" }).click();
     assert.equal(await field.inputValue(), "8");
   },
+  // A full code stays in its boxes. The space after the last sign made the
+  // field scroll, and Firefox kept it there.
+  async Code(p) {
+    const field = p.locator("#code");
+    await field.click();
+    await p.keyboard.type("123456");
+    await p.keyboard.press("End");
+    const full = () =>
+      field.evaluate((input) => {
+        const box = input.closest(".cu-input-box").getBoundingClientRect();
+        const page = document.documentElement;
+        return [
+          input.scrollLeft,
+          input.scrollWidth <= input.clientWidth,
+          box.width,
+          page.scrollWidth <= page.clientWidth,
+        ];
+      });
+    assert.deepEqual(await full(), [0, true, 264, true]);
+    await field.blur();
+    assert.deepEqual(await full(), [0, true, 264, true]);
+    // And it is written from the left, in a page of any direction.
+    assert.equal(
+      await field.evaluate((input) => {
+        document.documentElement.dir = "rtl";
+        return getComputedStyle(input).direction;
+      }),
+      "ltr",
+    );
+  },
   async "Search box"(p) {
     const clear = p.getByRole("button", { name: "Clear search" });
     await clear.click();
@@ -400,6 +476,33 @@ const uses = {
     assert.match(await p.locator(".cu-drop ul").textContent(), /note\.png/);
     assert.equal(await input.evaluate((el) => el.files[0].name), "note.png");
   },
+  // In a narrow place the rows are cards. A heading that sorts stays in
+  // sight, so that a key or a finger still reaches it.
+  async Table(p) {
+    const link = p.locator(".cu-table thead a");
+    const size = async () => {
+      const box = await link.boundingBox();
+      return box.width > 20 && box.height > 10;
+    };
+    assert.equal(await size(), true, "in a wide place");
+    await p.setViewportSize({ width: 380, height: 700 });
+    await p.evaluate(settle);
+    assert.equal(
+      await p.evaluate(
+        () => getComputedStyle(document.querySelector(".cu-table td")).display,
+      ),
+      "flex",
+      "the rows are cards",
+    );
+    assert.equal(await size(), true, "in a narrow place");
+    // The heading that does not sort is only read out there.
+    const plain = await p
+      .locator(".cu-table thead th", { hasText: "Subject" })
+      .boundingBox();
+    assert.ok(plain.width <= 1 && plain.height <= 1);
+    await link.focus();
+    assert.equal(await size(), true);
+  },
   async Notice(p) {
     await p.getByRole("button", { name: "Dismiss" }).click();
     assert.equal(await p.locator(".cu-notice").count(), 0);
@@ -433,6 +536,82 @@ const uses = {
         .getImageData(0, 0, canvas.width, canvas.height);
       return data.some((value) => value > 0);
     });
+  },
+  async "Checkbox,Radios"(p) {
+    // The error of a checkbox is read out with it.
+    const terms = p.getByRole("checkbox", { name: "I accept the terms" });
+    assert.equal(await terms.getAttribute("aria-invalid"), "true");
+    assert.equal(
+      await terms.evaluate(
+        (box) =>
+          document.getElementById(box.getAttribute("aria-describedby"))
+            .textContent,
+      ),
+      "You must accept them",
+    );
+    // Options under headings are still one group for the arrow keys.
+    for (const name of ["Scenes", "Colors"])
+      assert.equal(await p.getByRole("group", { name }).count(), 1, name);
+    await p.locator('input[value="forest"]').focus();
+    await p.keyboard.press("ArrowRight");
+    assert.equal(await p.locator('input[value="sky"]').isChecked(), true);
+    // The item after the last option is as large as the picture beside it,
+    // and keeps its own look: all of it is the button to choose a file.
+    const [picture, more, button, field, face] = await p.evaluate(() => {
+      const set = document.querySelector(".cu-radio-more").parentElement;
+      return [
+        set.querySelector("label > svg"),
+        set.querySelector(".cu-radio-more"),
+        set.querySelector(".cu-file"),
+        set.querySelector(".cu-file input"),
+        set.querySelector(".cu-btn-face"),
+      ].map((part) => {
+        const box = part.getBoundingClientRect();
+        return [
+          ...[box.left, box.top, box.width, box.height].map(Math.round),
+          getComputedStyle(part).display,
+        ];
+      });
+    });
+    assert.deepEqual(more.slice(1, 4), picture.slice(1, 4));
+    assert.ok(more[0] >= picture[0] + picture[2], "after the last option");
+    assert.deepEqual(button.slice(0, 4), more.slice(0, 4));
+    for (const side of [0, 1, 2, 3])
+      assert.ok(Math.abs(field[side] - button[side]) <= 2, "all of it");
+    assert.equal(face[4], "flex");
+    for (const [at, size] of [
+      [0, 2],
+      [1, 3],
+    ])
+      assert.ok(
+        Math.abs(face[at] + face[size] / 2 - (button[at] + button[size] / 2)) <=
+          2,
+        "its words are in the middle",
+      );
+    await p.locator(".cu-radio-more input").setInputFiles({
+      name: "desk.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("no real picture"),
+    });
+    assert.equal(
+      await p.locator(".cu-radio-more input").evaluate((el) => el.files.length),
+      1,
+    );
+  },
+  async "Radios,Chips,Color swatches"(p) {
+    // The words above a group are equally far from its options in every
+    // browser, whether or not it counts the legend as a row of its own.
+    const spaces = await p.evaluate(() =>
+      [...document.querySelectorAll("main > fieldset")].map((set) => {
+        const legend = set.querySelector(":scope > legend");
+        const first = [...set.children].find((part) => part !== legend);
+        return Math.round(
+          first.getBoundingClientRect().top -
+            legend.getBoundingClientRect().bottom,
+        );
+      }),
+    );
+    assert.deepEqual(spaces, [12, 12, 12, 18, 10, 6]);
   },
   async "Text field,Form errors"(p) {
     await p.waitForFunction(() => document.activeElement.matches(".cu-errors"));
@@ -476,6 +655,8 @@ async function plainForm(browser, engine) {
       "plan=pro",
       "room=quiet",
       "cover=sea",
+      "background=dusk",
+      "picture=",
       "period=week",
       "topic=biology",
       "topic=physics",
@@ -502,6 +683,34 @@ async function plainForm(browser, engine) {
       "no theme, color-scheme " + scheme,
     );
   }
+  // A cu- class counts wherever it stands among the classes of an element.
+  const [first, later] = await p.evaluate(() =>
+    ["cu-plate", "mine cu-plate"].map((classes) => {
+      const box = document.createElement("div");
+      box.className = classes;
+      box.innerHTML =
+        '<button class="mine cu-btn">Go</button><button>Go</button><input>';
+      document.body.append(box);
+      return [box, ...box.children]
+        .map((part) => {
+          const style = getComputedStyle(part);
+          return [
+            style.boxSizing,
+            style.cursor,
+            style.borderTopWidth,
+            style.paddingLeft,
+            style.backgroundColor,
+            style.colorScheme,
+          ].join(" ");
+        })
+        .join(", ");
+    }),
+  );
+  assert.match(
+    first,
+    /^border-box .*, border-box pointer .*, border-box pointer 0px 0px /,
+  );
+  assert.equal(later, first, "a class of the page can come first");
   // A button that does nothing without a script is not shown.
   await p.goto(address({ part: "Notice,Number,Search box" }));
   assert.equal(await p.getByRole("button").count(), 0);
