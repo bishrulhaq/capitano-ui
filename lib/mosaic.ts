@@ -10,7 +10,8 @@ export type MosaicPattern =
   | "burst"
   | "terrain"
   | "stairs"
-  | "dusk";
+  | "dusk"
+  | "none";
 export type MosaicOptions = {
   pattern?: MosaicPattern;
   /** Draws one column for each number in place of a pattern. */
@@ -62,6 +63,8 @@ const patterns: Record<MosaicPattern, Draw> = {
     (0.4 + abs(x) * 0.7),
   dusk: (x, y, _i, _j, t) =>
     max(0, y * 0.75 + 0.05 + 0.06 * sin(x * 4 + t * 0.7)),
+  // Only the dots of the ground.
+  none: () => 0,
 };
 export const mosaicPatterns = Object.keys(patterns) as MosaicPattern[];
 
@@ -90,6 +93,7 @@ export function mountMosaic(
   let last = 0;
   let born = 0;
   let clock = 0;
+  let power = 0;
   const pointer = { x: 0, y: 0, pull: 0, goal: 0 };
 
   const read = (next: MosaicOptions) => {
@@ -127,11 +131,20 @@ export function mountMosaic(
     born ||= now;
     const age = calm.matches ? Infinity : now - born;
     pointer.pull += (pointer.goal - pointer.pull) * 0.14;
-    const { cell, values, strength } = options;
+    const { cell, values } = options;
+    const css = getComputedStyle(canvas);
+    // The styles have the last word, so a state of the page can change it.
+    const wish = parseFloat(css.getPropertyValue("--cu-mosaic-strength"));
+    const goal = Number.isFinite(wish)
+      ? min(1, max(0, wish))
+      : options.strength;
+    power = still() || !power ? goal : power + (goal - power) * 0.2;
+    const bare = options.pattern === "none" && !values.length;
     const draw = patterns[options.pattern];
     pen.setTransform(scale, 0, 0, scale, 0, 0);
     pen.globalCompositeOperation = "source-over";
     pen.clearRect(0, 0, width, height);
+    if (bare) return;
     pen.fillStyle = "#000";
     for (let j = 0; j * cell < height; j++)
       for (let i = 0; i * cell < width; i++) {
@@ -156,11 +169,10 @@ export function mountMosaic(
         if (over <= 0 || arrive <= 0) continue;
         const size = cell * (0.5 + 0.36 * min(1, value)) * over * arrive;
         const gap = (cell - size) / 2;
-        pen.globalAlpha = strength * (0.55 + 0.45 * grain(j, i)) * arrive;
+        pen.globalAlpha = power * (0.55 + 0.45 * grain(j, i)) * arrive;
         pen.fillRect(i * cell + gap, j * cell + gap, size, size);
       }
     // The two colors come from CSS, so a theme or a mode changes them.
-    const css = getComputedStyle(canvas);
     const blend = pen.createLinearGradient(0, 0, width, height);
     blend.addColorStop(0, css.color);
     blend.addColorStop(1, css.borderTopColor);
@@ -216,6 +228,14 @@ export function mountMosaic(
     attributes: true,
     attributeFilter: ["class", "style", "data-cap-mode", "data-cap-theme"],
   });
+  // Its own state as well, such as busy or a file that is held over it, and
+  // that of everything around it, as the styles can read a state from there.
+  for (
+    let part: Element | null = area;
+    part && part !== document.documentElement;
+    part = part.parentElement
+  )
+    looks.observe(part, { attributes: true });
   area.addEventListener("pointermove", move, { passive: true });
   area.addEventListener("pointerleave", leave);
   document.addEventListener("visibilitychange", wake);

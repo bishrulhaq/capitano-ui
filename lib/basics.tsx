@@ -21,11 +21,19 @@ import {
   basicProps,
   type BasicProps,
 } from "./basic.js";
-import { floatKeys, floatRows, floatWith } from "./float.js";
+import { floatKeys, floatFocus, floatWith, startPanels } from "./float.js";
+import { growField, lettersLeft } from "./form-core.js";
 
 /* ---------------------------------------------------------------- Button */
 
-const buttonVariants = ["solid", "soft", "outline", "ghost"] as const;
+const buttonVariants = [
+  "solid",
+  "soft",
+  "outline",
+  "ghost",
+  "surface",
+  "link",
+] as const;
 const buttonSizes = ["s", "m", "l"] as const;
 const buttonTones = ["accent", "danger"] as const;
 const buttonTypes = ["button", "submit", "reset"] as const;
@@ -50,7 +58,8 @@ export function Button({
   ...rest
 }: BasicProps & {
   children?: ReactNode;
-  variant?: "solid" | "soft" | "outline" | "ghost";
+  /** surface is solid on the color of cards, link reads as a link in a text. */
+  variant?: "solid" | "soft" | "outline" | "ghost" | "surface" | "link";
   /** danger is for deleting and other things that cannot be taken back. */
   tone?: "accent" | "danger";
   size?: "s" | "m" | "l";
@@ -143,7 +152,8 @@ export function IconButton({
   icon?: ReactNode;
   /** The same as icon. */
   children?: ReactNode;
-  variant?: "solid" | "soft" | "outline" | "ghost";
+  /** surface is for a button that lies on a picture. */
+  variant?: "solid" | "soft" | "outline" | "ghost" | "surface";
   tone?: "accent" | "danger";
   size?: "s" | "m" | "l";
   type?: "button" | "submit" | "reset";
@@ -214,6 +224,9 @@ export function TextField({
   error,
   maxLength,
   rows,
+  grow = false,
+  full = false,
+  look,
   prefix,
   name,
   autoComplete,
@@ -236,6 +249,12 @@ export function TextField({
   maxLength?: number;
   /** Give a number to get a multi-line field with that many rows. */
   rows?: number;
+  /** A multi-line field gets taller with its text. */
+  grow?: boolean;
+  /** Fill the width of the parent. */
+  full?: boolean;
+  /** line has only a line under the field, and no box around it. */
+  look?: "box" | "line";
   /** Shown inside the field, before the text. */
   prefix?: ReactNode;
   name?: string;
@@ -258,6 +277,32 @@ export function TextField({
       ? Math.round(basicNum(rows, 2, 20, 3))
       : 0;
   const note = error || hint;
+  const area = useRef<HTMLTextAreaElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (grow && area.current) growField(area.current);
+  }, [grow, text]);
+  // Near the limit the letters that are left are read out, after a pause.
+  const [left, tellLeft] = useState("");
+  const first = useRef(text);
+  useEffect(() => {
+    if (!limit || text === first.current) return;
+    first.current = "";
+    const pause = setTimeout(
+      () => tellLeft(lettersLeft(text.length, limit)),
+      700,
+    );
+    return () => clearTimeout(pause);
+  }, [text, limit]);
+  // A browser would keep a shown password in its list of old answers.
+  useEffect(() => {
+    if (!shown) return;
+    const sent = (event: Event) => {
+      if ((event.target as Element).contains(box.current)) show(false);
+    };
+    document.addEventListener("submit", sent);
+    return () => document.removeEventListener("submit", sent);
+  }, [shown]);
   const shared = {
     id,
     name,
@@ -279,15 +324,23 @@ export function TextField({
       {...basicProps("cu-input", rest)}
       data-invalid={error ? "" : undefined}
       data-disabled={disabled ? "" : undefined}
+      data-full={full ? "" : undefined}
+      data-look={look === "line" ? "line" : undefined}
+      data-cu-live=""
     >
       <label htmlFor={id}>
         {label}
         {required && <i aria-hidden="true"> *</i>}
       </label>
-      <div className="cu-input-box">
+      <div className="cu-input-box" ref={box}>
         {prefix && <span className="cu-input-pre">{prefix}</span>}
         {lines ? (
-          <textarea {...shared} rows={lines} />
+          <textarea
+            {...shared}
+            ref={area}
+            rows={lines}
+            data-cu-grow={grow ? "" : undefined}
+          />
         ) : (
           <input
             {...shared}
@@ -297,8 +350,7 @@ export function TextField({
         {kind === "password" && !lines && (
           <button
             type="button"
-            aria-pressed={shown}
-            aria-label="Show password"
+            aria-label={shown ? "Hide password" : "Show password"}
             disabled={disabled}
             onClick={() => show(!shown)}
           >
@@ -310,7 +362,11 @@ export function TextField({
         className="cu-input-foot"
         data-empty={note || limit ? undefined : ""}
       >
-        <span id={id + "n"} aria-live="polite">
+        <span
+          id={id + "n"}
+          aria-live="polite"
+          data-cu-error={error ? "" : undefined}
+        >
           {note}
         </span>
         {limit && (
@@ -319,6 +375,11 @@ export function TextField({
           </small>
         )}
       </div>
+      {limit && (
+        <span className="cu-said" role="status">
+          {left}
+        </span>
+      )}
     </div>
   );
 }
@@ -355,6 +416,8 @@ export function SelectField({
   autoComplete,
   required = false,
   disabled = false,
+  full = false,
+  look,
   ...rest
 }: BasicProps & {
   label?: string;
@@ -374,6 +437,10 @@ export function SelectField({
   autoComplete?: string;
   required?: boolean;
   disabled?: boolean;
+  /** Fill the width of the parent. */
+  full?: boolean;
+  /** line has only a line under the field, and no box around it. */
+  look?: "box" | "line";
 }) {
   const id = useId();
   const list = basicList<SelectChoice>(options, 500);
@@ -399,6 +466,9 @@ export function SelectField({
       {...basicProps("cu-input", rest)}
       data-invalid={error ? "" : undefined}
       data-disabled={disabled ? "" : undefined}
+      data-full={full ? "" : undefined}
+      data-look={look === "line" ? "line" : undefined}
+      data-cu-live=""
     >
       <label htmlFor={id}>
         {label}
@@ -432,7 +502,11 @@ export function SelectField({
         </select>
       </div>
       <div className="cu-input-foot" data-empty={note ? undefined : ""}>
-        <span id={id + "n"} aria-live="polite">
+        <span
+          id={id + "n"}
+          aria-live="polite"
+          data-cu-error={error ? "" : undefined}
+        >
           {note}
         </span>
       </div>
@@ -486,6 +560,7 @@ export function Checkbox({
       {...basicProps("cu-check", rest, undefined, "tick")}
       data-invalid={error ? "" : undefined}
       data-disabled={disabled ? "" : undefined}
+      data-cu-live=""
     >
       <input
         ref={input}
@@ -496,7 +571,12 @@ export function Checkbox({
         required={required}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? id : undefined}
+        // The words alone name it. The rest is read after them, once.
+        aria-labelledby={id}
+        aria-describedby={
+          [hint && id + "h", error && id + "e"].filter(Boolean).join(" ") ||
+          undefined
+        }
         onChange={(e) => {
           const next = e.target.checked;
           e.target.indeterminate = mixed;
@@ -510,9 +590,13 @@ export function Checkbox({
         </svg>
       </i>
       <span>
-        {label}
-        {hint && <small>{hint}</small>}
-        {error && <small id={id}>{error}</small>}
+        <span id={id}>{label}</span>
+        {hint && <small id={id + "h"}>{hint}</small>}
+        {error && (
+          <small id={id + "e"} data-cu-error="">
+            {error}
+          </small>
+        )}
       </span>
     </label>
   );
@@ -531,6 +615,11 @@ export type RadioOption = {
   /** Options with the same group next to each other get it as a heading. */
   group?: string;
   disabled?: boolean;
+  /**
+   * Something to do with this one option, such as a small button that deletes
+   * an uploaded picture. It lies in the corner.
+   */
+  action?: ReactNode;
 };
 
 /**
@@ -550,6 +639,7 @@ export function RadioGroup({
   name,
   direction,
   look,
+  hideNames = false,
   hint,
   error,
   required = false,
@@ -569,6 +659,8 @@ export function RadioGroup({
   direction?: "down" | "across";
   /** cards puts each option in a box. pictures shows its image to pick. */
   look?: "list" | "cards" | "pictures";
+  /** The names under pictures are only read out. */
+  hideNames?: boolean;
   /** Help text under the options. */
   hint?: string;
   /** Problem to fix. Replaces the hint. */
@@ -596,34 +688,48 @@ export function RadioGroup({
     else groups.push({ name: heading, items: [option] });
   }
   const draw = (items: RadioOption[]) =>
-    items.map((option) => (
-      <label
-        key={option.value}
-        data-disabled={option.disabled ? "" : undefined}
-      >
-        <input
-          type="radio"
-          name={name ?? id}
-          value={option.value}
-          checked={picked === option.value}
-          required={required}
-          disabled={option.disabled}
-          onChange={() => {
-            setOwn(option.value);
-            onChange?.(option.value);
-          }}
-        />
-        <i aria-hidden="true" />
-        {style === "pictures" && cleanSrc(option.image) && (
-          <img src={cleanSrc(option.image)} alt="" loading="lazy" />
-        )}
-        {style === "cards" && option.icon}
-        <span>
-          {option.label}
-          {option.hint && <small>{option.hint}</small>}
-        </span>
-      </label>
-    ));
+    items.map((option, i) => {
+      const picture = style === "pictures" && cleanSrc(option.image);
+      // Counted over all groups, as a value can hold anything.
+      const key = id + "o" + list.indexOf(option);
+      const choice = (
+        <label
+          key={option.value}
+          data-disabled={option.disabled ? "" : undefined}
+        >
+          <input
+            type="radio"
+            name={name ?? id}
+            value={option.value}
+            checked={picked === option.value}
+            required={required}
+            disabled={option.disabled}
+            // The words alone name it. The hint is read after them.
+            aria-labelledby={option.hint ? key : undefined}
+            aria-describedby={option.hint ? key + "h" : undefined}
+            onChange={() => {
+              setOwn(option.value);
+              onChange?.(option.value);
+            }}
+          />
+          <i aria-hidden="true" />
+          {picture && <img src={picture} alt="" loading="lazy" />}
+          {style === "cards" && option.icon}
+          <span>
+            {option.hint ? <span id={key}>{option.label}</span> : option.label}
+            {option.hint && <small id={key + "h"}>{option.hint}</small>}
+          </span>
+        </label>
+      );
+      return option.action ? (
+        <div key={i} className="cu-radio-item">
+          {choice}
+          <span className="cu-radio-act">{option.action}</span>
+        </div>
+      ) : (
+        choice
+      );
+    });
   const more = children ? (
     <div className="cu-radio-more">{children}</div>
   ) : null;
@@ -632,7 +738,9 @@ export function RadioGroup({
       {...basicProps("cu-radio", rest, undefined, "tick")}
       data-flow={direction === "across" ? "across" : undefined}
       data-look={style === "list" ? undefined : style}
+      data-names={hideNames && style === "pictures" ? "hidden" : undefined}
       data-invalid={error ? "" : undefined}
+      data-cu-live=""
       aria-describedby={note ? id + "n" : undefined}
       disabled={disabled}
     >
@@ -655,7 +763,11 @@ export function RadioGroup({
         );
       })}
       {!groups.length && more}
-      {note && <p id={id + "n"}>{note}</p>}
+      {note && (
+        <p id={id + "n"} data-cu-error={error ? "" : undefined}>
+          {note}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -848,6 +960,10 @@ export type MenuItem = {
   label: string;
   /** Smaller text at the end of the row, such as a shortcut. */
   hint?: string;
+  /** A second line under the label. */
+  note?: string;
+  /** Items with the same group next to each other get it as a heading. */
+  group?: string;
   icon?: ReactNode;
   /** Makes the row a link, to the same places as the href of Button. */
   href?: string;
@@ -885,7 +1001,9 @@ export function DropMenu({
     { label: "Delete", danger: true, divide: true },
   ],
   trigger,
+  icon,
   align,
+  placed = false,
   onSelect,
   disabled = false,
   ...rest
@@ -894,15 +1012,20 @@ export function DropMenu({
   label?: string;
   /** Shown on the button in place of the text, which stays its name. */
   trigger?: ReactNode;
+  /** Makes the button only an icon. The text stays its name. */
+  icon?: ReactNode;
   /** Up to 40 actions. */
   items?: MenuItem[];
   /** Which edge of the button the list lines up with. */
   align?: "start" | "end";
+  /** The page puts the list in its place itself, with styles of its own. */
+  placed?: boolean;
   /** Called with the picked item and its position. */
   onSelect?: (item: MenuItem, index: number) => void;
   disabled?: boolean;
 }) {
   const id = useId();
+  const own = trigger ?? icon;
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -910,21 +1033,31 @@ export function DropMenu({
   // click must not open it again.
   const wasOpen = useRef(false);
   const list = basicList<MenuItem>(items, 40);
+  // Neighbours with the same group sit together, under its name.
+  const groups: {
+    name?: string;
+    items: { item: MenuItem; index: number }[];
+  }[] = [];
+  list.forEach((item, index) => {
+    const last = groups[groups.length - 1];
+    if (last && last.name === item.group) last.items.push({ item, index });
+    else groups.push({ name: item.group, items: [{ item, index }] });
+  });
   // Not onToggle, which React 18 only knows on <details>.
   useEffect(() => {
     const el = box.current!;
+    startPanels();
     const toggled = (e: Event) =>
       setOpen((e as ToggleEvent).newState === "open");
     el.addEventListener("toggle", toggled);
     return () => el.removeEventListener("toggle", toggled);
   }, []);
   useEffect(() => {
-    if (!open || !box.current || !button.current) return;
+    if (!open || placed || !box.current || !button.current) return;
     return floatWith(box.current, button.current, align === "end");
-  }, [open, align]);
-  // After the list has its place, so the focus does not scroll the page.
+  }, [open, align, placed]);
   useEffect(() => {
-    if (open) floatRows(box.current)[0]?.focus();
+    if (open) floatFocus(box.current);
   }, [open]);
   return (
     <span {...basicProps("cu-menu", rest, undefined, "tick")}>
@@ -935,23 +1068,26 @@ export function DropMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={trigger ? label : undefined}
-        title={trigger ? label : undefined}
+        aria-label={own ? label : undefined}
+        title={own ? label : undefined}
         data-custom={trigger ? "" : undefined}
+        data-icon={trigger || !icon ? undefined : ""}
         disabled={disabled}
         onPointerDown={() => (wasOpen.current = open)}
         onClick={(e) => {
           if (e.detail && wasOpen.current) box.current?.hidePopover();
           else box.current?.togglePopover();
+          floatFocus(box.current);
         }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" && !open) {
             e.preventDefault();
             box.current?.showPopover();
+            floatFocus(box.current);
           }
         }}
       >
-        {trigger ?? (
+        {own ?? (
           <>
             {label}
             <ChevronDown size={15} />
@@ -965,59 +1101,78 @@ export function DropMenu({
         role="menu"
         aria-label={label}
         className="cu-menu-list"
-        data-live=""
+        data-cu-live=""
+        data-cu-placed={placed ? "" : undefined}
         onKeyDown={(e) => floatKeys(e.currentTarget, e)}
       >
-        {list.map((item, index) => {
-          const link = item.disabled ? undefined : cleanHref(item.href);
-          const row = {
-            role: "menuitem",
-            tabIndex: -1,
-            "data-danger": item.danger ? "" : undefined,
-            "data-divide": item.divide ? "" : undefined,
-            "aria-current": item.current ? true : undefined,
-            onClick: () => {
-              box.current?.hidePopover();
-              button.current?.focus();
-              item.onSelect?.();
-              onSelect?.(item, index);
-            },
-          };
-          const words = (
-            <>
-              {item.icon}
-              <span>{item.label}</span>
-              {item.hint && <small>{item.hint}</small>}
-            </>
-          );
-          const action = cleanAction(item.action);
-          return link ? (
-            <a key={index} href={link} {...row}>
-              {words}
-            </a>
-          ) : action && !item.disabled ? (
-            <form
-              key={index}
-              role="none"
-              action={action}
-              method={item.method === "get" ? "get" : "post"}
-            >
-              {Object.entries(item.fields ?? {}).map(([name, value]) => (
-                <input
-                  key={name}
-                  type="hidden"
-                  name={name}
-                  value={String(value)}
-                />
-              ))}
-              <button type="submit" {...row}>
+        {groups.map((group, n) => {
+          const rows = group.items.map(({ item, index }) => {
+            const link = item.disabled ? undefined : cleanHref(item.href);
+            const row = {
+              role: "menuitem",
+              tabIndex: -1,
+              "data-danger": item.danger ? "" : undefined,
+              "data-divide": item.divide ? "" : undefined,
+              "aria-current": item.current ? true : undefined,
+              onClick: () => {
+                box.current?.hidePopover();
+                button.current?.focus();
+                item.onSelect?.();
+                onSelect?.(item, index);
+              },
+            };
+            const words = (
+              <>
+                {item.icon}
+                <span>
+                  {item.label}
+                  {item.note && <small>{item.note}</small>}
+                </span>
+                {item.hint && <small>{item.hint}</small>}
+              </>
+            );
+            const action = cleanAction(item.action);
+            return link ? (
+              <a key={index} href={link} {...row}>
+                {words}
+              </a>
+            ) : action && !item.disabled ? (
+              <form
+                key={index}
+                role="none"
+                action={action}
+                method={item.method === "get" ? "get" : "post"}
+              >
+                {Object.entries(item.fields ?? {}).map(([name, value]) => (
+                  <input
+                    key={name}
+                    type="hidden"
+                    name={name}
+                    value={String(value)}
+                  />
+                ))}
+                <button type="submit" {...row}>
+                  {words}
+                </button>
+              </form>
+            ) : (
+              <button
+                key={index}
+                type="button"
+                disabled={item.disabled}
+                {...row}
+              >
                 {words}
               </button>
-            </form>
+            );
+          });
+          return group.name ? (
+            <div key={n} role="group" aria-labelledby={id + "g" + n}>
+              <strong id={id + "g" + n}>{group.name}</strong>
+              {rows}
+            </div>
           ) : (
-            <button key={index} type="button" disabled={item.disabled} {...row}>
-              {words}
-            </button>
+            <Fragment key={n}>{rows}</Fragment>
           );
         })}
       </div>

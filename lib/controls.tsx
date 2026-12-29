@@ -201,6 +201,7 @@ export function MorphSwitch({
       data-side={side === "end" ? "end" : undefined}
       data-invalid={error ? "" : undefined}
       data-disabled={disabled ? "" : undefined}
+      data-cu-live=""
     >
       <input
         type="checkbox"
@@ -211,7 +212,12 @@ export function MorphSwitch({
         required={required}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? id : undefined}
+        // The words alone name it. The rest is read after them, once.
+        aria-labelledby={id}
+        aria-describedby={
+          [hint && id + "h", error && id + "e"].filter(Boolean).join(" ") ||
+          undefined
+        }
         onChange={(e) => {
           set(e.target.checked);
           onChange?.(e.target.checked);
@@ -219,9 +225,13 @@ export function MorphSwitch({
       />
       <i aria-hidden="true" />
       <span>
-        {label}
-        {hint && <small>{hint}</small>}
-        {error && <small id={id}>{error}</small>}
+        <span id={id}>{label}</span>
+        {hint && <small id={id + "h"}>{hint}</small>}
+        {error && (
+          <small id={id + "e"} data-cu-error="">
+            {error}
+          </small>
+        )}
       </span>
     </label>
   );
@@ -295,6 +305,7 @@ export function SlidingTabs({
   initial = 0,
   color,
   variant = "pill",
+  orient,
   label,
   ...common
 }: CommonProps & {
@@ -306,13 +317,22 @@ export function SlidingTabs({
   color?: string;
   /** pill is a rounded track, glass is see-through, line is an underline. */
   variant?: "pill" | "glass" | "line";
+  /**
+   * vertical is a column, such as the settings beside a page. vertical-wide is
+   * one only on a wide screen, and a row below that.
+   */
+  orient?: "horizontal" | "vertical" | "vertical-wide";
   /** Names the row for screen readers. */
   label?: string;
 }) {
   const [chosen, set] = useInitial(initial);
-  // Where the marker comes from: the place of the last tab, seen from this one.
-  const [slide, setSlide] = useState({ to: -1, x: 0, width: 1 });
+  // Where the marker comes from: the place of the last tab, seen from this one,
+  // and its size next to the size of this one.
+  const [slide, setSlide] = useState({ to: -1, by: 0, size: 1 });
   const row = useRef<HTMLElement>(null);
+  // Whether it is a column now, as the styles decide that by the screen.
+  const isDown = () =>
+    !!row.current && getComputedStyle(row.current).gridAutoFlow === "row";
   const list = items
     .filter((item) => typeof item === "string" || !!item)
     .map((item) => (typeof item === "object" ? item : { label: item }));
@@ -331,11 +351,16 @@ export function SlidingTabs({
     if (next === n) return;
     const from = row.current?.children[n] as HTMLElement | undefined;
     const to = row.current?.children[next] as HTMLElement | undefined;
+    const down = isDown();
     if (from && to)
       setSlide({
         to: next,
-        x: from.offsetLeft - to.offsetLeft,
-        width: from.offsetWidth / (to.offsetWidth || 1),
+        by: down
+          ? from.offsetTop - to.offsetTop
+          : from.offsetLeft - to.offsetLeft,
+        size: down
+          ? from.offsetHeight / (to.offsetHeight || 1)
+          : from.offsetWidth / (to.offsetWidth || 1),
       });
     set(next);
     onChange?.(next);
@@ -351,8 +376,8 @@ export function SlidingTabs({
           ...(color ? { "--cu-mark": color } : {}),
           ...(slide.to === n
             ? {
-                "--cu-slide": slide.x + "px",
-                "--cu-stretch": +slide.width.toFixed(4),
+                "--cu-slide": slide.by + "px",
+                "--cu-stretch": +slide.size.toFixed(4),
               }
             : {}),
         } as CSSProperties,
@@ -360,11 +385,18 @@ export function SlidingTabs({
       )}
       ref={row as Ref<HTMLElement & HTMLDivElement>}
       data-variant={variant}
+      data-orient={
+        orient === "vertical" || orient === "vertical-wide" ? orient : undefined
+      }
       role={links ? undefined : "group"}
       aria-label={label ?? (links ? "Views" : undefined)}
       onKeyDown={(e) => {
         if (links) return;
-        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        const step = {
+          ArrowRight: 1,
+          ArrowLeft: -1,
+          ...(isDown() && { ArrowDown: 1, ArrowUp: -1 }),
+        }[e.key];
         if (!step) return;
         go(n + step);
         e.preventDefault();

@@ -183,12 +183,12 @@ In plain JavaScript, `mountMate(element, options)` from `capitano-ui/core` does 
 
 The plain building blocks next to the showpieces: `Button`, `TextField`, `Checkbox`, `RadioGroup`, `DropMenu`, `Badge`, `Avatar` and `AvatarGroup`. Each is a native element underneath (a real `button`, `input` or `fieldset`), so keyboard use, forms and screen readers work without extra code. `MorphSwitch`, `SlidingTabs`, `SelectMenu`, `Modal`, `Tooltip`, `ToastStack` and `Accordion` cover the rest.
 
-| For           | Components                                                                                                                                                                                |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Forms         | `SelectField`, `RangeField`, `NumberField`, `CodeField`, `SearchBox`, `Toggle`, `ToggleGroup`, `SegmentedControl`, `Chips`, `Swatches`, `FileDrop`, `FileButton`, `FormErrors`            |
-| Over the page | `Dialog`, `Popover`, `Toaster` with `toast()`                                                                                                                                             |
-| Content       | `Notice`, `List`, `Table`, `Card`, `Section`, `Disclosure`, `EmptyState`, `Pagination`, `LoadMore`, `Breadcrumbs`, `Steps`, `Facts`, `KeyHint`, `ProgressBar`, `ProgressRing`, `Skeleton` |
-| Drawing       | `Mosaic`, `DotFigure`                                                                                                                                                                     |
+| For           | Components                                                                                                                                                                                                                 |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Forms         | `SelectField`, `RangeField`, `NumberField`, `CodeField`, `SearchBox`, `Toggle`, `ToggleGroup`, `SegmentedControl`, `Chips`, `Swatches`, `FileDrop`, `FileButton`, `FormErrors`, `ErrorText`                                |
+| Over the page | `Dialog`, `Popover`, `Toaster` with `toast()`                                                                                                                                                                              |
+| Content       | `Notice`, `List`, `Table`, `Card`, `Section`, `Disclosure`, `EmptyState`, `Pagination`, `LoadMore`, `Breadcrumbs`, `Steps`, `Facts`, `KeyHint`, `ProgressBar`, `ProgressRing`, `Skeleton`, `Stat`, `PageHeader`, `Toolbar` |
+| Drawing       | `Mosaic`, `DotFigure`                                                                                                                                                                                                      |
 
 `Dialog` holds any content, and `Modal` is the animated question with two answers. `RangeField` is a plain slider, and `WaveSlider` the playful one.
 

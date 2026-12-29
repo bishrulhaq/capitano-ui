@@ -1,17 +1,17 @@
 {
-  "elements.js (everything)": 97300,
+  "elements.js (everything)": 102450,
   "HTML page using Button": 15550,
-  "html.js (plain HTML)": 7700,
-  "styles.css (everything)": 46250,
-  "styles.min.css (everything)": 37800,
-  "theme.css": 4850,
-  "css/base.css": 3100,
-  "css/button.css": 1700,
-  "app using everything": 95600,
+  "html.js (plain HTML)": 10700,
+  "styles.css (everything)": 57150,
+  "styles.min.css (everything)": 44150,
+  "theme.css": 4900,
+  "css/base.css": 3850,
+  "css/button.css": 2550,
+  "app using everything": 101050,
   "app using Button": 2500,
-  "app using Button, TextField, Badge": 3450,
+  "app using Button, TextField, Badge": 4000,
   "app using GlassPlayer": 5300,
   "Vue app using Shipmate": 19100,
-  "Vue app using Button": 13950,
-  "Vue app using Button, TextField, Badge": 15350
+  "Vue app using Button": 14000,
+  "Vue app using Button, TextField, Badge": 15850
 }

@@ -82,7 +82,7 @@ export function toast(message: string | ToastOptions) {
   item.dataset.kind = kind;
   if (kind === "error") item.setAttribute("role", "alert");
   const life = given.life;
-  if (life === 0) item.dataset.life = "stay";
+  if (life === 0) item.dataset.cuLife = "stay";
   else if (typeof life === "number" && life > 0 && life <= 600)
     item.style.setProperty("--cu-life", life + "s");
   const body = make("div");
@@ -134,9 +134,33 @@ export function toast(message: string | ToastOptions) {
   const place = toastPlace();
   place.append(item);
   // The oldest that would leave by itself makes room.
-  const old = place.querySelectorAll(':scope > :not([data-life="stay"])');
+  const old = place.querySelectorAll(':scope > :not([data-cu-life="stay"])');
   if (old.length > 5) old[0].remove();
   return item;
+}
+
+/** What an Undo carries, in the detail of a "cap-undo" event. */
+export type ToastUndo = { undo: string; fields: Record<string, string> };
+
+/** Asks the page first whether it wants to take something back in place. */
+function undoing(event: SubmitEvent) {
+  const form = event.target as HTMLFormElement;
+  const item = form.closest?.(".cu-toastie");
+  // A form with data-cu-own is the page's own, and goes its own way.
+  if (!item || event.defaultPrevented || form.matches("[data-cu-own]")) return;
+  const fields: Record<string, string> = {};
+  for (const [name, value] of new FormData(form))
+    if (typeof value === "string") fields[name] = value;
+  const goes = form.dispatchEvent(
+    new CustomEvent<ToastUndo>("cap-undo", {
+      bubbles: true,
+      cancelable: true,
+      detail: { undo: form.getAttribute("action") ?? "", fields },
+    }),
+  );
+  if (goes) return;
+  event.preventDefault();
+  closeToast(item);
 }
 
 /** Listens for toasts from events, and removes the ones that are done. */
@@ -158,6 +182,7 @@ export function startToasts() {
             { ...(detail as ToastOptions), onAction: undefined },
     );
   });
+  document.addEventListener("submit", undoing);
   document.addEventListener("animationend", (event) => {
     const item = event.target as Element;
     if (

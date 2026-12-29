@@ -78,7 +78,8 @@
       "import": "./html.js"
     },
     "./html.js": "./html.js",
-    "./css/*": "./css/*"
+    "./css/*": "./css/*",
+    "./dot-signs.json": "./dot-signs.json"
   },
   "files": [
     "THIRD-PARTY-NOTICES.txt",
@@ -100,6 +101,7 @@
     "styles.min.css",
     "cli.mjs",
     "registry.json",
+    "dot-signs.json",
     "icons.js",
     "icons.d.ts",
     "motion.js",
@@ -185,7 +187,9 @@
     "css",
     "parts",
     "svelte",
-    "HTML.md"
+    "HTML.md",
+    "THEMING.md",
+    "CHANGELOG.md"
   ],
   "sideEffects": [
     "*.css",

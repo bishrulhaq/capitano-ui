@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Source of the capitano-ui component library. The published package is built into ./package.",
   "scripts": {
-    "library": "tsc && cp HTML.md lib/styles.css lib/tailwind.js lib/tailwind.css lib/vue.js lib/vue.d.ts lib/svelte.js lib/svelte.d.ts package/ && node registry.mjs && node parts.mjs",
+    "library": "tsc && cp HTML.md THEMING.md CHANGELOG.md lib/styles.css lib/tailwind.js lib/tailwind.css lib/vue.js lib/vue.d.ts lib/svelte.js lib/svelte.d.ts package/ && node registry.mjs && node parts.mjs",
     "build": "npm run library",
     "test:consumers": "npm run library && node consumer-check.mjs",
     "test": "npm run test:unit && node size-check.mjs && node browser-check.mjs && node elements-check.mjs && node html-check.mjs && node consumer-check.mjs",

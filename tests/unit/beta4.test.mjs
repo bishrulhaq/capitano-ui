@@ -79,18 +79,25 @@ test("a checkbox says what is wrong", () => {
     hint: "Short",
     error: "You must accept them",
   });
-  assert.match(box, /^<label class="cu-check" data-invalid="">/);
+  assert.match(
+    box,
+    /^<label class="cu-check" data-invalid="" data-cu-live="">/,
+  );
   assert.match(box, /aria-invalid="true"/);
-  const [, id] = box.match(/aria-describedby="([^"]+)"/);
+  // The words alone name it, and the rest is read after them, once.
+  const [, name] = box.match(/aria-labelledby="([^"]+)"/);
+  assert.match(box, new RegExp(`<span id="${name}">[^<]+</span>`));
+  const [, ids] = box.match(/aria-describedby="([^"]+)"/);
+  const [hint, id] = ids.split(" ");
   assert.ok(
     box.includes(
-      `<small>Short</small><small id="${id}">You must accept them</small>`,
+      `<small id="${hint}">Short</small><small id="${id}" data-cu-error="">You must accept them</small>`,
     ),
     box,
   );
   assert.doesNotMatch(
     html("Checkbox", { label: "Terms", hint: "Short" }),
-    /data-invalid|aria-invalid|aria-describedby/,
+    /data-invalid|aria-invalid|data-cu-error/,
   );
 });
 
@@ -99,7 +106,7 @@ test("radios sit under headings, with one more item after the last", () => {
   const shape = (props) =>
     html("RadioGroup", { label: "Pick", name: "pick", ...props })
       .replace(/<label[^>]*>.*?<\/label>/g, "L")
-      .replace(/ (name|id|aria-[a-z]+)="[^"]*"/g, "");
+      .replace(/ (name|id|aria-[a-z]+|data-cu-live)="[^"]*"/g, "");
   const more = h("b", null, "more");
   const options = [
     { value: "a", label: "A", group: "One" },
@@ -201,4 +208,44 @@ test("the minified files say the same as the readable ones", () => {
   assert.doesNotMatch(small, /--[\w-]+:[;}]/);
   // The license of Preact stays with its code.
   assert.match(read("elements.js"), /^\/\*! Contains Preact/);
+});
+
+test("the guides are in the package, and their links lead somewhere", () => {
+  const folder = new URL("../../package/", import.meta.url);
+  const text = (name) => readFileSync(new URL(name, folder), "utf8");
+  const { files } = JSON.parse(text("package.json"));
+  const slug = (heading) =>
+    heading
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N} -]/gu, "")
+      .replaceAll(" ", "-");
+  const anchors = (name) =>
+    [...text(name).matchAll(/^#+ (.+)$/gm)].map(([, heading]) => slug(heading));
+  for (const name of ["HTML.md", "THEMING.md", "CHANGELOG.md"]) {
+    assert.ok(files.includes(name), name + " is in files");
+    for (const [, link] of text(name).matchAll(/\]\((?!https?:)([^)\s]+)\)/g)) {
+      const [file, anchor] = link.split("#");
+      assert.ok(!file || files.includes(file), name + " links to " + file);
+      if (anchor)
+        assert.ok(
+          anchors(file || name).includes(anchor),
+          name + ": #" + anchor,
+        );
+    }
+  }
+});
+
+test("every token in THEMING.md is one that the styles or a script read", () => {
+  const read = (path) =>
+    readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+  const guide = read("THEMING.md");
+  const from = guide.indexOf("### Tokens of single parts");
+  const table = guide.slice(from, guide.indexOf("\n### ", from + 5));
+  const names = [...table.matchAll(/^\|([^|]*)\|/gm)].flatMap(([, cell]) =>
+    [...cell.matchAll(/`(--[\w-]+)`/g)].map(([, name]) => name),
+  );
+  assert.ok(names.length > 50, "found " + names.length);
+  const code = read("lib/styles.css") + read("lib/mosaic.ts");
+  for (const name of names)
+    assert.match(code, new RegExp(`(var\\(\\s*|")${name}\\b(?!-)`), name);
 });

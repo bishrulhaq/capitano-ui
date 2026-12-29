@@ -19,7 +19,8 @@ import {
   basicProps,
   type BasicProps,
 } from "./basic.js";
-import { dotShape } from "./dots-svg.js";
+import { dotShape, dotSigns } from "./dots-svg.js";
+import { leavePart } from "./form-core.js";
 import { mountMosaic, type MosaicHandle } from "./mosaic.js";
 
 type Level = 1 | 2 | 3 | 4;
@@ -33,6 +34,8 @@ export function Notice({
   title,
   children = "Your changes are saved.",
   kind,
+  icon,
+  hideIcon = false,
   actions,
   closable = false,
   onClose,
@@ -40,23 +43,39 @@ export function Notice({
 }: BasicProps & {
   title?: string;
   children?: ReactNode;
-  kind?: "info" | "success" | "warning" | "error";
+  kind?: "info" | "success" | "warning" | "error" | "neutral";
+  /** A sign of your own in place of the one of its kind. */
+  icon?: ReactNode;
+  hideIcon?: boolean;
   /** Buttons or links under the message. */
   actions?: ReactNode;
   /** Adds a button that takes the notice away. */
   closable?: boolean;
   onClose?: () => void;
 }) {
+  const box = useRef<HTMLDivElement>(null);
   const [gone, setGone] = useState(false);
   if (gone) return null;
-  const look = basicOne(kind, ["info", "success", "warning", "error"], "info");
+  const look = basicOne(
+    kind,
+    ["info", "success", "warning", "error", "neutral"],
+    "info",
+  );
+  const sign = !hideIcon && icon;
   return (
     <div
       {...basicProps("cu-notice", rest)}
+      ref={box}
       data-kind={look}
-      data-live=""
+      data-sign={hideIcon ? "none" : undefined}
+      data-cu-live=""
       role={look === "error" ? "alert" : "status"}
     >
+      {sign && (
+        <span className="cu-notice-sign" aria-hidden="true">
+          {sign}
+        </span>
+      )}
       <div>
         {title && <strong>{title}</strong>}
         <div>{children}</div>
@@ -68,7 +87,10 @@ export function Notice({
           className="cu-close"
           aria-label="Dismiss"
           onClick={() => {
-            setGone(true);
+            const el = box.current!;
+            // It is already on its way out.
+            if (el.hasAttribute("data-cu-leaving")) return;
+            leavePart(el, () => setGone(true));
             onClose?.();
           }}
         />
@@ -175,6 +197,10 @@ export function Table({
   ],
   showCaption = false,
   plain = false,
+  wrap = false,
+  stripes = false,
+  sticky = false,
+  height,
   ...rest
 }: BasicProps & {
   /** Names the table for screen readers. */
@@ -186,13 +212,31 @@ export function Table({
   showCaption?: boolean;
   /** Stays a table in a narrow place too, and scrolls. */
   plain?: boolean;
+  /** With plain: long texts wrap, for a table of sentences. */
+  wrap?: boolean;
+  /** A fill on every second row. */
+  stripes?: boolean;
+  /** The headings stay in sight while the rows scroll. */
+  sticky?: boolean;
+  /** Greatest height in pixels, 80 to 4000. The rows scroll in it. */
+  height?: number;
 }) {
+  const most =
+    typeof height === "number" && height > 0
+      ? basicNum(height, 80, 4000, 420)
+      : undefined;
   const heads = basicList<TableColumn>(columns, 40);
   return (
     <div
-      {...basicProps("cu-table", rest)}
+      {...basicProps("cu-table", rest, {
+        ...(most ? { "--cu-table-height": most + "px" } : {}),
+      } as CSSProperties)}
       data-plain={plain ? "" : undefined}
-      {...(plain
+      data-wrap={wrap ? "" : undefined}
+      data-stripes={stripes ? "" : undefined}
+      data-sticky={sticky ? "" : undefined}
+      data-scroll={most ? "" : undefined}
+      {...(plain || most
         ? { tabIndex: 0, role: "region", "aria-label": caption }
         : undefined)}
     >
@@ -281,13 +325,18 @@ function Region({
   actions,
   children,
   level,
+  marks,
   ...rest
-}: RegionProps & { base: string }) {
+}: RegionProps & {
+  base: string;
+  marks?: Record<`data-${string}`, string | undefined>;
+}) {
   const id = useId();
   const Title = headingOf(level, 2);
   return (
     <section
       {...basicProps(base, rest)}
+      {...marks}
       aria-labelledby={title ? id : undefined}
     >
       {(title || actions) && (
@@ -311,11 +360,22 @@ export function Card({
   actions,
   children,
   level,
+  size,
+  look,
   ...rest
-}: RegionProps) {
+}: RegionProps & {
+  /** l is for the top of a page: a large title and more room. */
+  size?: "m" | "l";
+  /** bare is only the fill, the corners and the shadow, with no layout. */
+  look?: "plate" | "bare";
+}) {
   return (
     <Region
       base="cu-plate"
+      marks={{
+        "data-size": size === "l" ? "l" : undefined,
+        "data-look": look === "bare" ? "bare" : undefined,
+      }}
       {...{ title, note, actions, children, level }}
       {...rest}
     />
@@ -354,10 +414,12 @@ export function Mosaic({
   cell,
   strength,
   clear,
+  look,
   paused = false,
   ...rest
 }: BasicProps & {
   children?: ReactNode;
+  /** none leaves only the dots. */
   pattern?:
     | "rings"
     | "scatter"
@@ -366,7 +428,8 @@ export function Mosaic({
     | "burst"
     | "terrain"
     | "stairs"
-    | "dusk";
+    | "dusk"
+    | "none";
   /** Draws one column for each number in place of a pattern. */
   values?: number[];
   /** The second color. The squares run from color to this one. */
@@ -375,6 +438,11 @@ export function Mosaic({
   cell?: number;
   /** How strong the squares are, 0.1 to 1. */
   strength?: number;
+  /**
+   * hero is a box with its words in the middle. ground lays nothing out, for a
+   * layout of your own. flat has no fill, corners or shadow either.
+   */
+  look?: "hero" | "ground" | "flat";
   /** Keeps the squares away from one side, or from the middle. */
   clear?: "left" | "right" | "top" | "bottom" | "middle";
   paused?: boolean;
@@ -408,14 +476,15 @@ export function Mosaic({
         rest,
         (second ? { "--cu-blend": second } : {}) as CSSProperties,
       )}
+      data-look={look === "ground" || look === "flat" ? look : undefined}
       data-clear={
         ["left", "right", "top", "bottom", "middle"].includes(clear!)
           ? clear
           : undefined
       }
-      data-live=""
+      data-cu-live=""
     >
-      <canvas ref={canvas} aria-hidden="true" />
+      <canvas ref={canvas} data-cu-squares="" aria-hidden="true" />
       {children}
     </div>
   );
@@ -430,6 +499,8 @@ export function EmptyState({
   children,
   action,
   level,
+  size,
+  look,
   ...rest
 }: BasicProps & {
   /** An icon or a picture above the title. */
@@ -440,10 +511,18 @@ export function EmptyState({
   action?: ReactNode;
   /** Heading level of the title, 1 to 4. */
   level?: 1 | 2 | 3 | 4;
+  /** l is for a page with nothing else on it. */
+  size?: "m" | "l";
+  /** bare has no tint behind the picture. */
+  look?: "tint" | "bare";
 }) {
   const Title = headingOf(level, 2);
   return (
-    <div {...basicProps("cu-empty", rest)}>
+    <div
+      {...basicProps("cu-empty", rest)}
+      data-size={size === "l" ? "l" : undefined}
+      data-look={look === "bare" ? "bare" : undefined}
+    >
       {icon !== undefined && <span aria-hidden="true">{icon}</span>}
       <Title>{title}</Title>
       {children !== undefined && <div>{children}</div>}
@@ -473,6 +552,7 @@ export function Pagination({
   prevLabel = "Previous",
   nextLabel = "Next",
   label = "Pages",
+  look,
   onPage,
   ...rest
 }: BasicProps & {
@@ -489,6 +569,8 @@ export function Pagination({
   nextLabel?: string;
   /** Names the links for screen readers. */
   label?: string;
+  /** soft fills the two ends and puts them at the edges. */
+  look?: "plain" | "soft";
   /** Without addresses the pages are buttons, and call this. */
   onPage?: (page: number) => void;
 }) {
@@ -530,6 +612,7 @@ export function Pagination({
     <nav
       {...basicProps("cu-pages", rest, undefined, "tick")}
       aria-label={label}
+      data-look={look === "soft" ? "soft" : undefined}
     >
       {(!links || before) && one(now - 1, prevLabel, before, { rel: "prev" })}
       {all > 0 && (
@@ -712,12 +795,15 @@ export function ProgressRing({
 /** Holds the place of something that is loading. */
 export function Skeleton({
   shape,
-  count = 3,
+  count = shape === "block" ? 1 : 3,
+  height,
   label = "Loading",
   ...rest
 }: BasicProps & {
-  /** Lines of text, rows with a picture, or cards. */
-  shape?: "lines" | "rows" | "cards";
+  /** Lines of text, rows with a picture, cards, or one block. */
+  shape?: "lines" | "rows" | "cards" | "block";
+  /** Height of a block in pixels, 16 to 2000. Default 160. */
+  height?: number;
   /** How many, 1 to 30. */
   count?: number;
   /** Read out by screen readers. */
@@ -725,8 +811,12 @@ export function Skeleton({
 }) {
   return (
     <div
-      {...basicProps("cu-bones", rest)}
-      data-shape={basicOne(shape, ["lines", "rows", "cards"], "lines")}
+      {...basicProps("cu-bones", rest, {
+        ...(height
+          ? { "--cu-bone-height": basicNum(height, 16, 2000, 160) + "px" }
+          : {}),
+      } as CSSProperties)}
+      data-shape={basicOne(shape, ["lines", "rows", "cards", "block"], "lines")}
       role="status"
     >
       <span className="cu-said">{label}</span>
@@ -821,13 +911,16 @@ export function Facts({
 }: BasicProps & {
   /** Up to 60 pairs. One with no value is left out. */
   items?: Fact[];
-  /** list puts them in two columns. tiles gives each a block. */
-  look?: "list" | "tiles";
+  /**
+   * list puts them in two columns, and fit makes the first one as wide as the
+   * longest label. tiles gives each a block.
+   */
+  look?: "list" | "fit" | "tiles";
 }) {
   return (
     <dl
       {...basicProps("cu-facts", rest)}
-      data-look={look === "tiles" ? "tiles" : undefined}
+      data-look={look === "tiles" || look === "fit" ? look : undefined}
     >
       {basicList<Fact>(items, 60)
         .filter(({ value }) => value !== undefined && value !== null)
@@ -967,6 +1060,173 @@ export function DotFigure({
           ),
       )}
     </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ Stat */
+
+const trendWords = { up: "Up ", down: "Down ", flat: "Unchanged, " } as const;
+
+/** One large figure, how it changed, and a note. */
+export function Stat({
+  label = "Study time",
+  value = 24,
+  unit,
+  change,
+  trend,
+  tone,
+  note,
+  look,
+  ...rest
+}: BasicProps & {
+  label?: string;
+  value?: number | string;
+  /** Written small after the figure, such as "h". */
+  unit?: string;
+  /** How much it changed, such as "12%". */
+  change?: string;
+  /** Draws an arrow before the change. */
+  trend?: "up" | "down" | "flat";
+  /** Colors the change. Less can be good as well. */
+  tone?: "good" | "bad";
+  /** Written after the change, such as "than last week". */
+  note?: string;
+  /** dots writes the figure in dots, as far as they have its signs. */
+  look?: "dots" | "text";
+}) {
+  const text = String(value);
+  const dots =
+    look !== "text" &&
+    text.length <= 40 &&
+    text !== "" &&
+    [...text].every((sign) => ({}).hasOwnProperty.call(dotSigns, sign));
+  const way = basicOne(trend, ["up", "down", "flat", ""], "");
+  return (
+    <div {...basicProps("cu-stat", rest)}>
+      <span>{label}</span>
+      <div>
+        {dots ? <DotFigure text={text} /> : <strong>{text}</strong>}
+        {unit && <small>{unit}</small>}
+      </div>
+      {(change || note) && (
+        <p
+          data-trend={(change && way) || undefined}
+          data-tone={tone === "good" || tone === "bad" ? tone : undefined}
+        >
+          {change && (
+            <b>
+              {way && <span className="cu-said">{trendWords[way]}</span>}
+              {change}
+            </b>
+          )}
+          {change && note && " "}
+          {note}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------ PageHeader and Toolbar */
+
+const barLooks = ["plain", "filled", "glass"] as const;
+type BarProps = BasicProps & {
+  /** filled is a soft fill, glass shows what scrolls under it. */
+  look?: "plain" | "filled" | "glass";
+  /** Stays at the top while the page scrolls. */
+  sticky?: boolean;
+};
+const barMarks = ({ look, sticky }: BarProps) => {
+  const kind = basicOne(look, barLooks, "plain");
+  return {
+    "data-look": kind === "plain" ? undefined : kind,
+    "data-sticky": sticky ? "" : undefined,
+  };
+};
+
+/** The title of a page, with what can be done on it. */
+export function PageHeader({
+  title = "Notes",
+  note,
+  before,
+  actions,
+  children,
+  level,
+  look,
+  sticky = false,
+  ...rest
+}: BarProps & {
+  title?: string;
+  /** A quieter line under the title. */
+  note?: string;
+  /** Above the title, such as Breadcrumbs. */
+  before?: ReactNode;
+  /** Buttons or links beside the title. */
+  actions?: ReactNode;
+  /** Under the title, such as a Toolbar. */
+  children?: ReactNode;
+  /** Heading level of the title, 1 to 4. */
+  level?: 1 | 2 | 3 | 4;
+}) {
+  const Title = headingOf(level, 1);
+  return (
+    <header
+      {...basicProps("cu-pagehead", rest)}
+      {...barMarks({ look, sticky })}
+    >
+      {before}
+      <div className="cu-head">
+        <div>
+          <Title>{title}</Title>
+          {note && <p>{note}</p>}
+        </div>
+        {actions && <div className="cu-acts">{actions}</div>}
+      </div>
+      {children}
+    </header>
+  );
+}
+
+/**
+ * A row of controls, such as the filters above a list. With look="glass" and
+ * sticky it is a navigation bar: put SlidingTabs in it.
+ */
+export function Toolbar({
+  title,
+  href,
+  children,
+  end,
+  label,
+  look,
+  sticky = false,
+  ...rest
+}: BarProps & {
+  /** Words at the start, such as the name of a site. */
+  title?: string;
+  /** Makes those words a link. */
+  href?: string;
+  children?: ReactNode;
+  /** What stands at the far side. */
+  end?: ReactNode;
+  /** Names the row for screen readers. */
+  label?: string;
+}) {
+  const link = cleanHref(href);
+  return (
+    <div
+      {...basicProps("cu-toolbar", rest)}
+      {...barMarks({ look, sticky })}
+      role={label ? "group" : undefined}
+      aria-label={label}
+    >
+      {title && <strong>{link ? <a href={link}>{title}</a> : title}</strong>}
+      {children}
+      {end && (
+        <div className="cu-acts" data-end="">
+          {end}
+        </div>
+      )}
+    </div>
   );
 }
 

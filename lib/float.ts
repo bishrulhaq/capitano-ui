@@ -1,8 +1,17 @@
 // Panels that open next to a button, such as menus and popovers. No framework
 // in here: the React components and html.js share it.
 
-/** Puts an open panel at its button, and keeps it inside the window. */
+/**
+ * Puts an open panel at its button, and keeps it inside the window. Where the
+ * styles say --cu-placed: page, such as on a phone, the page has a place of its
+ * own for it.
+ */
 export function floatAt(panel: HTMLElement, button: Element, end = false) {
+  const whose = getComputedStyle(panel).getPropertyValue("--cu-placed");
+  if (whose.trim() === "page") {
+    panel.style.left = panel.style.top = "";
+    return;
+  }
   const at = button.getBoundingClientRect();
   const { offsetWidth: width, offsetHeight: height } = panel;
   const right = end !== (getComputedStyle(button).direction === "rtl");
@@ -23,6 +32,8 @@ export function floatWith(panel: HTMLElement, button: Element, end = false) {
   return () => {
     window.removeEventListener("scroll", place, true);
     window.removeEventListener("resize", place);
+    // Next time the styles alone may put it in its place.
+    panel.style.left = panel.style.top = "";
   };
 }
 
@@ -32,6 +43,16 @@ export const floatRows = (menu: Element | null) =>
     menu?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ??
       [],
   );
+
+/**
+ * Gives an open menu the focus, on its first row. Called as soon as it opens,
+ * so that a key pressed right after is not lost, and again once it stands in
+ * its place. A row that already has the focus keeps it.
+ */
+export function floatFocus(menu: HTMLElement | null) {
+  if (menu?.matches(":popover-open") && !menu.contains(document.activeElement))
+    floatRows(menu)[0]?.focus({ preventScroll: true });
+}
 
 type FloatKey = {
   key: string;
@@ -67,4 +88,55 @@ export function floatKeys(menu: HTMLElement, event: FloatKey) {
   event.preventDefault();
   event.stopPropagation();
   all[next].focus();
+}
+
+const panels = ".cu-menu-list, .cu-pop-card";
+
+/** The button that opens a panel. */
+export const panelButton = (panel: HTMLElement) =>
+  panel.id
+    ? document.querySelector<HTMLElement>(
+        `[popovertarget="${CSS.escape(panel.id)}"], [aria-controls="${CSS.escape(panel.id)}"]`,
+      )
+    : null;
+
+/** Starts once for the page: what every open menu and popover needs. */
+export function startPanels() {
+  const page = document as unknown as Record<symbol, boolean>;
+  const once = Symbol.for("capitano.panels");
+  if (page[once]) return;
+  page[once] = true;
+  // Escape closes the panel, and nothing under it. The browser still does the
+  // closing, so only the listeners of the page are left out.
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Escape") return;
+      const open = Array.from(
+        document.querySelectorAll<HTMLElement>(panels),
+      ).filter((panel) => panel.matches(":popover-open"));
+      const panel = open[open.length - 1];
+      if (!panel) return;
+      event.stopPropagation();
+      // Safari does not give a pressed button the focus, so it would not come
+      // back to it either.
+      if (panel.contains(document.activeElement)) panelButton(panel)?.focus();
+    },
+    true,
+  );
+  // The focus leaves a popover: it closes.
+  document.addEventListener("focusout", (event) => {
+    const card = (event.target as Element).closest?.<HTMLElement>(
+      ".cu-pop-card:popover-open",
+    );
+    const next = event.relatedTarget as Element | null;
+    if (
+      card &&
+      next &&
+      !card.contains(next) &&
+      next !== panelButton(card) &&
+      !next.closest("[popover]:popover-open")
+    )
+      card.hidePopover();
+  });
 }

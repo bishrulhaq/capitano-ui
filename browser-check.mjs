@@ -227,6 +227,8 @@ const server = await createServer({
   root: join(root, "tests/harness"),
   configFile: false,
   logLevel: "error",
+  // One for each port, so that runs side by side do not share it.
+  cacheDir: join(root, "node_modules/.vite-" + port),
   server: { port, strictPort: true, fs: { allow: [root] } },
 });
 await server.listen();

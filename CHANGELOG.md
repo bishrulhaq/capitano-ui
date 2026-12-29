@@ -2,7 +2,7 @@
 
 What changed in each version of `capitano-ui`. While it is in beta, names and props can still change between versions.
 
-## 0.1.0-beta.4 (unreleased)
+## 0.1.0-beta.4 (2026-12-30)
 
 ### Check when you update
 
@@ -10,23 +10,38 @@ What changed in each version of `capitano-ui`. While it is in beta, names and pr
 - **`MorphSwitch`** is a real checkbox now: `<label class="cu-switch"><input type="checkbox" role="switch"><i></i>…`. It was a `<button>`. CSS and tests that look for the button have to follow. In Svelte, bind it with `bind:checked`, as `Checkbox`. `bind:value` is now the value that a form sends.
 - **`SlidingTabs`** has no `<i>` marker any more. The open tab draws it with `::before`. Items with an address are links in a `<nav>`.
 - **`TextField`** has no placeholder unless you set one.
+- **`Avatar`** is darker, so that its white initials can be read on every hue. Before, they had a contrast of 1.6:1 on the lightest one. A photo has no fill behind it, which shows where the photo is see-through. `--av-from` and `--av-to` set the two colors yourself.
+- **`CommandMenu`** shows a ring around its field while it has the focus.
+- **Names of fields:** the note under a `MorphSwitch`, `Checkbox` or radio is no longer part of its name. Screen readers say it after the name, once. Tests that look a field up by its name and its note together have to follow.
+- **`TextField`** for a password: the button is called "Show password" or "Hide password", and has no `aria-pressed`.
+- **`Tooltip`:** in new browsers the words of a tooltip are `position: fixed` and tied to their button, so that they stay on the screen. CSS that moved them with `left`, `top` or `translate` has to use `position-area` and `margin`.
+- **Plain buttons and motion in a card, a dialog and other parts that hold your content** are up to your page now. The library takes the look of the browser off your own `<button>`s there no longer, gives them no hand cursor, and does not stop your transitions and animations for people who asked for less motion. If you relied on that, add it to your styles, with `cursor: pointer` and `@media (prefers-reduced-motion: reduce)`. [HTML.md](HTML.md) names these parts.
+- **Copied CSS files:** `css/progress-ring.css`, `css/avatar-group.css` and others now `@import` the file of the part they build on, in place of a copy. Keep the files of the `css` folder together.
 
 ### Added
 
 - **Plain HTML.** [HTML.md](HTML.md) has the markup of over 30 parts for pages that a server writes. They look right with `styles.css` alone, and are real links, fields, `<dialog>` and `<details>`. The optional `html.js` adds what styles cannot do: arrow keys, dropped files, toasts from a server, and dialogs and popovers in older browsers. The class names and the markup in that guide are public from now on, and changes to them are listed here.
 - **Forms:** `SelectField`, `RangeField`, `NumberField`, `CodeField`, `SearchBox`, `Toggle`, `ToggleGroup`, `SegmentedControl`, `Chips`, `Swatches`, `FileDrop`, `FileButton` and `FormErrors`.
 - **Over the page:** `Dialog`, `Popover` and `Toaster`. `toast()` shows a message from any script, and a `cap-toast` event does it from a server. A toast can have an Undo button that posts a form, and can stay until it is closed.
-- **Content:** `Notice`, `List`, `Table`, `Card`, `Section`, `Disclosure`, `EmptyState`, `Pagination`, `LoadMore`, `Breadcrumbs`, `Steps`, `Facts`, `KeyHint`, `ProgressBar`, `ProgressRing` and `Skeleton`.
-- `Mosaic`, a background of squares in eight patterns, or drawn from your own numbers.
-- `DotFigure` and `dotSvg()`, numbers and small charts from dots as one SVG that needs no script.
+- **Content:** `Notice`, `List`, `Table`, `Card`, `Section`, `Disclosure`, `EmptyState`, `Pagination`, `LoadMore`, `Breadcrumbs`, `Steps`, `Facts`, `KeyHint`, `ProgressBar`, `ProgressRing` `Skeleton`, `Stat`, `PageHeader`, `Toolbar` and `ErrorText`.
+- `Card` with `look="bare"`: only the fill, the corners and the shadow, for content with a layout of its own.
+- **A navigation bar of glass:** `Toolbar` with `look="glass"` and `sticky`, with `SlidingTabs` in it. `PageHeader` has the same looks.
+- `Mosaic`, a background of squares in eight patterns, or drawn from your own numbers. `look="ground"` lays nothing out, for a layout of your own.
+- `DotFigure` and `dotSvg()`, numbers and small charts from dots as one SVG that needs no script. The signs are also in `dot-signs.json`, for servers in other languages.
+- `Button` with two more variants: `surface`, for a button on a picture, and `link`.
 - `IconButton`, with a name for screen readers that TypeScript asks for, and `tone="danger"` on `Button`.
 - `RadioGroup` as cards or pictures with `look`, and with `hint`, `error` and `required`. Options with a `group` sit under a heading, and what you put inside the group is one more item after the last option, such as a button to upload a picture.
+- `TextField` with `full` and with `grow`, for a text area as tall as its text. Near the limit of `maxLength` it says how many letters are left.
+- `TextField` and `SelectField` with `look="line"`, for a line under the field in place of a box.
+- `Dialog` with a `grip` to pull a sheet shut, `pull` to let its header do the same, and `phone="sheet"` to make any dialog a sheet on a phone.
 - `Checkbox` with `error`.
-- `SlidingTabs` with links, icons and counts. A long row scrolls sideways.
+- `SlidingTabs` with links, icons and counts. A long row scrolls sideways, and `orient="vertical"` makes a column. `vertical-wide` makes one only on a wide screen.
 - `MorphSwitch` with `checked`, `name`, `value`, `hint`, `error` and `side`.
 - `Accordion` items with an icon, a note and a count.
-- `DropMenu` with your own `trigger`, a mark on the current item, and items that post a form.
-- `CommandMenu` with results from a server: `remote`, `loading` and `onQuery`.
+- `DropMenu` with your own `trigger`, a mark on the current item, items that post a form, items with a `note`, and items under a heading with `group`.
+- `CommandMenu` with results from a server: `remote`, `loading` and `onQuery`. The row someone reached stays chosen when new rows arrive, Home and End work, and `clip` ends long rows in dots.
+- `Tooltip` in plain HTML, with styles alone.
+- New tokens: `--cu-control-height` makes buttons, fields and choices at least as tall as you say. `--cu-plate-radius`, `--cu-plate-shadow`, `--cu-list-radius`, `--cu-tabs-min`, `--cu-menu-bg`, `--cu-command-height`, `--cap-danger-fill` and many more are in [THEMING.md](THEMING.md#tokens-of-single-parts).
 - `AvatarGroup` with a `total`.
 - `styles.min.css`, for a `<link>` to a CDN.
 
@@ -39,6 +54,13 @@ What changed in each version of `capitano-ui`. While it is in beta, names and pr
 
 ### Fixed
 
+- `CommandMenu` follows the mouse only when it moves. Rows that appeared under a resting mouse took the place of the one the arrow keys had reached.
+- `DropMenu` gives the focus to its list at once when a key opens it. On a slow computer, a key pressed right after the down arrow was lost.
+- With less motion, a waiting button, `LoadMore` and a `ProgressBar` without a value stood still and looked finished. They now move in slow steps.
+- **Forced colors,** such as the contrast themes of Windows: the pressed `Button`, the focus of a field, the chosen row of a `CommandMenu` and the focused row of a `DropMenu` could not be seen, as fills and shadows are not drawn there. They have a line or a color of the system now.
+- The words of a `Tooltip` no longer leave the screen in browsers with anchor positioning.
+- A disabled plain button in a part no longer shows the hand of a button that can be pressed.
+- A disabled solid `Button` has no glow.
 - `SelectMenu` and the other parts start in the same mode on a page with no theme.
 - The text of an error is easier to read in light mode.
 - In Safari, the label of a `RadioGroup` was too close to its options. It is now as far above them as in other browsers.

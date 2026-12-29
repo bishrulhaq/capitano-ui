@@ -63,6 +63,7 @@ export function RangeField({
   onChange,
   name,
   disabled = false,
+  full = false,
   ...rest
 }: BasicProps & {
   label?: string;
@@ -78,6 +79,8 @@ export function RangeField({
   onChange?: (value: number) => void;
   name?: string;
   disabled?: boolean;
+  /** Fill the width of the parent. */
+  full?: boolean;
 }) {
   const id = useId();
   const [own, setOwn] = useState(defaultValue);
@@ -88,7 +91,8 @@ export function RangeField({
     <div
       {...basicProps("cu-range", rest, undefined, "tick")}
       data-disabled={disabled ? "" : undefined}
-      data-live=""
+      data-full={full ? "" : undefined}
+      data-cu-live=""
     >
       <label htmlFor={id}>{label}</label>
       {!hideValue && (
@@ -288,7 +292,11 @@ export function Chips({
   onRemove,
   removable = false,
   hideLabel = false,
+  size,
+  clip = false,
   name,
+  hint,
+  error,
   required = false,
   disabled = false,
   ...rest
@@ -308,17 +316,30 @@ export function Chips({
   /** Adds a remove button to every chip. */
   removable?: boolean;
   hideLabel?: boolean;
+  size?: "s" | "m";
+  /** Ends a long label in dots. */
+  clip?: boolean;
   name?: string;
+  /** Help text under the chips. */
+  hint?: string;
+  /** Problem to fix. Replaces the hint. */
+  error?: string;
   required?: boolean;
   disabled?: boolean;
 }) {
   const id = useId();
+  const note = error || hint;
   const [own, setOwn] = useState(defaultValue);
   const on = texts(value) ?? texts(own) ?? [];
   const kind = basicOne(pick, ["one", "many", "none"], "one");
   return (
     <fieldset
       {...basicProps("cu-chips", rest, undefined, "tick")}
+      data-size={size === "s" ? "s" : undefined}
+      data-clip={clip ? "" : undefined}
+      data-invalid={error ? "" : undefined}
+      aria-describedby={note ? id + "n" : undefined}
+      data-cu-live=""
       disabled={disabled}
     >
       <legend className={hideLabel ? "cu-said" : undefined}>{label}</legend>
@@ -331,7 +352,7 @@ export function Chips({
             {option.icon !== undefined && (
               <i aria-hidden="true">{option.icon}</i>
             )}
-            {option.label}
+            {clip ? <b>{option.label}</b> : option.label}
             {tally > 0 && <small>{tally}</small>}
           </>
         );
@@ -383,6 +404,11 @@ export function Chips({
           </span>
         );
       })}
+      {note && (
+        <p id={id + "n"} data-cu-error={error ? "" : undefined}>
+          {note}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -408,6 +434,8 @@ export function SegmentedControl({
   name,
   hideLabel = false,
   full = false,
+  hint,
+  error,
   required = false,
   disabled = false,
   ...rest
@@ -424,10 +452,15 @@ export function SegmentedControl({
   hideLabel?: boolean;
   /** Fill the width, in equal parts. */
   full?: boolean;
+  /** Help text under the choices. */
+  hint?: string;
+  /** Problem to fix. Replaces the hint. */
+  error?: string;
   required?: boolean;
   disabled?: boolean;
 }) {
   const id = useId();
+  const note = error || hint;
   const list = basicList<SegmentOption>(options, 12);
   const [own, setOwn] = useState(defaultValue ?? list[0]?.value);
   const picked = value ?? own;
@@ -435,6 +468,9 @@ export function SegmentedControl({
     <fieldset
       {...basicProps("cu-segments", rest, undefined, "tick")}
       data-full={full ? "" : undefined}
+      data-invalid={error ? "" : undefined}
+      aria-describedby={note ? id + "n" : undefined}
+      data-cu-live=""
       disabled={disabled}
     >
       <legend className={hideLabel ? "cu-said" : undefined}>{label}</legend>
@@ -463,6 +499,11 @@ export function SegmentedControl({
           </label>
         ))}
       </div>
+      {note && (
+        <p id={id + "n"} data-cu-error={error ? "" : undefined}>
+          {note}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -482,6 +523,7 @@ export function SearchBox({
   name = "q",
   maxLength,
   disabled = false,
+  full = false,
   ...rest
 }: BasicProps & {
   /** Its name for screen readers, and its placeholder. */
@@ -500,6 +542,8 @@ export function SearchBox({
   name?: string;
   maxLength?: number;
   disabled?: boolean;
+  /** Fill the width of the parent. */
+  full?: boolean;
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -516,7 +560,8 @@ export function SearchBox({
       {...basicProps("cu-search", rest)}
       {...(address ? { action: address, method: "get" } : {})}
       role="search"
-      data-live=""
+      data-full={full ? "" : undefined}
+      data-cu-live=""
     >
       {address &&
         Object.entries(fields ?? {}).map(([key, entry]) => (
@@ -636,7 +681,7 @@ export function FileDrop({
       {...basicProps("cu-drop", rest)}
       data-invalid={error || problem ? "" : undefined}
       data-disabled={disabled ? "" : undefined}
-      data-live=""
+      data-cu-live=""
     >
       <label htmlFor={id}>
         {label}
@@ -644,7 +689,7 @@ export function FileDrop({
       </label>
       <div
         className="cu-drop-area"
-        data-over={over ? "" : undefined}
+        data-cu-over={over ? "" : undefined}
         onDragOver={(e) => {
           if (disabled || !hasFiles(e.dataTransfer)) return;
           e.preventDefault();
@@ -685,7 +730,11 @@ export function FileDrop({
         <FileList files={files} />
         <p role="alert">{problem}</p>
       </div>
-      {note && <small id={id + "n"}>{note}</small>}
+      {note && (
+        <small id={id + "n"} data-cu-error={error ? "" : undefined}>
+          {note}
+        </small>
+      )}
     </div>
   );
 }
@@ -782,6 +831,8 @@ export function Swatches({
   onChange,
   name,
   hideLabel = false,
+  hint,
+  error,
   required = false,
   disabled = false,
   ...rest
@@ -796,15 +847,23 @@ export function Swatches({
   onChange?: (value: string) => void;
   name?: string;
   hideLabel?: boolean;
+  /** Help text under the colors. */
+  hint?: string;
+  /** Problem to fix. Replaces the hint. */
+  error?: string;
   required?: boolean;
   disabled?: boolean;
 }) {
   const id = useId();
+  const note = error || hint;
   const [own, setOwn] = useState(defaultValue);
   const picked = value ?? own;
   return (
     <fieldset
       {...basicProps("cu-swatches", rest, undefined, "tick")}
+      data-invalid={error ? "" : undefined}
+      aria-describedby={note ? id + "n" : undefined}
+      data-cu-live=""
       disabled={disabled}
     >
       <legend className={hideLabel ? "cu-said" : undefined}>{label}</legend>
@@ -834,6 +893,11 @@ export function Swatches({
           </svg>
         </label>
       ))}
+      {note && (
+        <p id={id + "n"} data-cu-error={error ? "" : undefined}>
+          {note}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -877,7 +941,7 @@ export function FormErrors({
       ref={box}
       role="alert"
       tabIndex={-1}
-      data-live=""
+      data-cu-live=""
     >
       <strong>{title}</strong>
       {message && <p>{message}</p>}
@@ -908,6 +972,23 @@ export function FormErrors({
   );
 }
 
+/** One line that says what is wrong, where there is no field to say it. */
+export function ErrorText({
+  children = "This could not be saved. Try again.",
+  errorId,
+  ...rest
+}: BasicProps & {
+  children?: ReactNode;
+  /** The id of the line, for the aria-describedby of what it is about. */
+  errorId?: string;
+}) {
+  return (
+    <p {...basicProps("cu-error", rest)} id={errorId} role="alert">
+      {children}
+    </p>
+  );
+}
+
 /* ----------------------------------------------------------- NumberField */
 
 /** A number with a button on each side to take one away or add one. */
@@ -924,6 +1005,7 @@ export function NumberField({
   name,
   required = false,
   disabled = false,
+  full = false,
   ...rest
 }: BasicProps & {
   label?: string;
@@ -941,6 +1023,8 @@ export function NumberField({
   name?: string;
   required?: boolean;
   disabled?: boolean;
+  /** Fill the width of the parent. */
+  full?: boolean;
 }) {
   const id = useId();
   const [own, setOwn] = useState(defaultValue);
@@ -961,7 +1045,7 @@ export function NumberField({
     <button
       type="button"
       className="cu-number-step"
-      data-step={way}
+      data-cu-step={way}
       aria-label={(way === "up" ? "Increase " : "Decrease ") + label}
       disabled={disabled || (way === "up" ? now >= high : now <= low)}
       onClick={() => {
@@ -975,7 +1059,8 @@ export function NumberField({
       {...basicProps("cu-input cu-number", rest, undefined, "tick")}
       data-invalid={error ? "" : undefined}
       data-disabled={disabled ? "" : undefined}
-      data-live=""
+      data-full={full ? "" : undefined}
+      data-cu-live=""
     >
       <label htmlFor={id}>
         {label}
@@ -1009,7 +1094,11 @@ export function NumberField({
         {button("up")}
       </div>
       <div className="cu-input-foot" data-empty={note ? undefined : ""}>
-        <span id={id + "n"} aria-live="polite">
+        <span
+          id={id + "n"}
+          aria-live="polite"
+          data-cu-error={error ? "" : undefined}
+        >
           {note}
         </span>
       </div>
@@ -1073,6 +1162,7 @@ export function CodeField({
       {...basicProps("cu-input cu-code-field", rest)}
       data-invalid={error ? "" : undefined}
       data-disabled={disabled ? "" : undefined}
+      data-cu-live=""
     >
       <label htmlFor={id}>
         {label}
@@ -1110,7 +1200,11 @@ export function CodeField({
         />
       </div>
       <div className="cu-input-foot" data-empty={note ? undefined : ""}>
-        <span id={id + "n"} aria-live="polite">
+        <span
+          id={id + "n"}
+          aria-live="polite"
+          data-cu-error={error ? "" : undefined}
+        >
           {note}
         </span>
       </div>

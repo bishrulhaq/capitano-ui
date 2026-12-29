@@ -19,6 +19,8 @@ export async function checkForms(page, engine) {
       await body();
     } catch (error) {
       error.message = `${what} (${engine}): ${error.message}\nlog: ${JSON.stringify(await log())}`;
+      // A timeout prints its stack, which has the first words only.
+      console.log(error.message);
       throw error;
     }
     await run(() => {
@@ -149,15 +151,16 @@ export async function checkForms(page, engine) {
       hint: "Read them first",
       error: "You must accept them",
     });
-    const field = box.getByRole("checkbox", { name: "Terms" });
+    const field = box.getByRole("checkbox", { name: "Terms", exact: true });
     assert.equal(await field.getAttribute("aria-invalid"), "true");
-    assert.equal(
-      await field.evaluate(
-        (el) =>
-          document.getElementById(el.getAttribute("aria-describedby"))
-            .textContent,
+    assert.deepEqual(
+      await field.evaluate((el) =>
+        el
+          .getAttribute("aria-describedby")
+          .split(" ")
+          .map((id) => document.getElementById(id).textContent),
       ),
-      "You must accept them",
+      ["Read them first", "You must accept them"],
     );
     // The error is red, and the hint above it is not.
     const [hint, error] = await box
@@ -269,7 +272,7 @@ export async function checkForms(page, engine) {
       "onChange",
     ]);
     const field = box.getByRole("spinbutton");
-    const step = (way) => box.locator(`[data-step="${way}"]`);
+    const step = (way) => box.locator(`[data-cu-step="${way}"]`);
     await step("up").click();
     await step("up").click({ force: true });
     assert.equal(await field.inputValue(), "3");
@@ -447,5 +450,382 @@ export async function checkForms(page, engine) {
     await click({});
     await logged(1);
     assert.equal(await current(), "Tasks");
+  });
+
+  await check("a command menu keeps the row someone reached", async () => {
+    const rows = (...labels) =>
+      labels.map((label) => ({ label, href: "#" + label }));
+    const props = { remote: true, commands: rows("a", "b", "c", "d") };
+    await show("CommandMenu", props, ["onRun"]);
+    const field = box.getByRole("combobox");
+    const chosen = (text) =>
+      page.waitForFunction(
+        (text) =>
+          document.querySelector("#part [aria-selected=true]")?.textContent ===
+          text,
+        text,
+      );
+    // Rows that appear under a resting pointer do not take over.
+    const option = box.getByRole("option").nth(1);
+    await option.scrollIntoViewIfNeeded();
+    const second = await option.boundingBox();
+    const [x, y] = [second.x + 20, second.y + second.height / 2];
+    await run(() => window.put("part", "CommandMenu", { commands: [] }));
+    await box.getByRole("option").first().waitFor({ state: "detached" });
+    await page.mouse.move(x, y);
+    await show("CommandMenu", props, ["onRun"]);
+    await field.focus();
+    await page.keyboard.press("End");
+    await page.waitForTimeout(250);
+    await chosen("d");
+    // The list may have scrolled, so ask which row the pointer is on.
+    const under = await run(
+      ([x, y]) =>
+        document.elementFromPoint(x, y).closest("[role=option]").textContent,
+      [x + 3, y],
+    );
+    assert.notEqual(under, "d");
+    await page.mouse.move(x + 3, y);
+    await chosen(under);
+    await page.mouse.move(3, 700);
+    await page.keyboard.press("End");
+    await chosen("d");
+    await page.keyboard.press("Home");
+    await chosen("a");
+    await page.keyboard.press("ArrowDown");
+    await chosen("b");
+    const answer = (commands, loading = false) =>
+      run(
+        ([commands, loading]) =>
+          window.put("part", "CommandMenu", {
+            remote: true,
+            commands,
+            loading,
+            onRun: (command) => window.log.push(command.label),
+          }),
+        [commands, loading],
+      );
+    await answer(rows("x", "a", "b"));
+    await chosen("b");
+    await page.keyboard.press("ArrowUp");
+    await chosen("a");
+    // Enter before the rows are there runs the first one when they come.
+    await answer([], true);
+    await box.getByRole("option").first().waitFor({ state: "detached" });
+    await page.keyboard.press("Enter");
+    await answer(rows("late", "later"));
+    await logged("late");
+  });
+
+  await check("a menu has groups, and takes Escape for itself", async () => {
+    await show("DropMenu", {
+      label: "More",
+      icon: "+",
+      items: [
+        { label: "Open", note: "In a new window" },
+        { label: "Biology", group: "Move to" },
+        { label: "Physics", group: "Move to" },
+      ],
+    });
+    await run(() => {
+      window.heard = (event) =>
+        event.key === "Escape" && window.log.push("Esc");
+      document.addEventListener("keydown", window.heard);
+    });
+    await button("More").focus();
+    // The focus is in the list at once, so a key pressed right after counts.
+    assert.equal(
+      await run(() => {
+        const press = (key) =>
+          document.activeElement.dispatchEvent(
+            new KeyboardEvent("keydown", { key, bubbles: true }),
+          );
+        press("ArrowDown");
+        press("End");
+        return document.activeElement.textContent;
+      }),
+      "Physics",
+    );
+    await page.waitForFunction(
+      () =>
+        document.activeElement.textContent === "Physics" &&
+        document.querySelector('[aria-expanded="true"]'),
+    );
+    await page.keyboard.press("Home");
+    const group = box.getByRole("group", { name: "Move to" });
+    await group.waitFor();
+    assert.equal(await group.getByRole("menuitem").count(), 2);
+    await page.keyboard.press("End");
+    await page.waitForFunction(
+      () => document.activeElement.textContent === "Physics",
+    );
+    await page.keyboard.press("Escape");
+    await group.waitFor({ state: "hidden" });
+    assert.deepEqual(await log(), []);
+    assert.equal(
+      await run(() => document.activeElement.getAttribute("aria-label")),
+      "More",
+    );
+    await page.keyboard.press("Escape");
+    await logged("Esc");
+    await run(() => document.removeEventListener("keydown", window.heard));
+  });
+
+  await check("a notice leaves, and the focus moves on", async () => {
+    await show("Notice", { closable: true, kind: "neutral", icon: "*" }, [
+      "onClose",
+    ]);
+    await run(() => {
+      const next = document.createElement("button");
+      next.id = "next";
+      next.textContent = "Next";
+      document.body.append(next);
+    });
+    assert.equal(await box.locator(".cu-notice-sign").count(), 1);
+    await button("Dismiss").press("Enter");
+    await box.locator(".cu-notice").waitFor({ state: "detached" });
+    await logged("onClose");
+    assert.equal(await run(() => document.activeElement.id), "next");
+    await run(() => document.getElementById("next").remove());
+  });
+
+  await check("a password is hidden again when its form is sent", async () => {
+    await show("TextField", { label: "Password", type: "password" });
+    const field = box.locator("input");
+    await button("Show password").click();
+    assert.equal(await field.getAttribute("type"), "text");
+    await button("Hide password").click();
+    assert.equal(await field.getAttribute("type"), "password");
+    await button("Show password").click();
+    await run(() => {
+      const part = document.querySelector("#part");
+      const form = document.createElement("form");
+      part.replaceWith(form);
+      form.append(part);
+      form.addEventListener("submit", (event) => event.preventDefault());
+      form.requestSubmit();
+    });
+    await page.waitForFunction(
+      () => document.querySelector("#part input").type === "password",
+    );
+    await run(() => {
+      const form = document.querySelector("form:has(#part)");
+      form.replaceWith(document.querySelector("#part"));
+    });
+  });
+
+  await check("a text area grows, and says what is left", async () => {
+    await show("TextField", {
+      label: "Text",
+      rows: 2,
+      grow: true,
+      maxLength: 60,
+    });
+    const field = box.locator("textarea");
+    const low = (await field.boundingBox()).height;
+    await field.fill("One\n".repeat(12));
+    await page.waitForFunction(
+      (low) => document.querySelector("#part textarea").offsetHeight > low + 60,
+      low,
+    );
+    await box.getByText("12 letters left").waitFor({ state: "attached" });
+  });
+
+  await check("tabs can stand below each other", async () => {
+    await show(
+      "SlidingTabs",
+      { items: ["One", "Two", "Three"], orient: "vertical" },
+      ["onChange"],
+    );
+    const at = async (name) => (await button(name).boundingBox()).y;
+    assert.ok((await at("Two")) > (await at("One")) + 10);
+    await button("One").focus();
+    await page.keyboard.press("ArrowDown");
+    await logged(1);
+    await page.keyboard.press("ArrowUp");
+    await logged(1, 0);
+  });
+
+  await check(
+    "a sheet opens from the start side, and has a handle",
+    async () => {
+      await show("Dialog", {
+        trigger: "Open it",
+        placement: "side-start",
+        grip: true,
+      });
+      await button("Open it").click();
+      await modal(true);
+      await run(() => {
+        for (const motion of document.getAnimations()) motion.finish();
+      });
+      const place = await box.locator("dialog").boundingBox();
+      assert.equal(Math.round(place.x), 0);
+      // The page is wide, so it is no sheet and has none to show.
+      assert.equal(await box.locator(".cu-grip").isVisible(), false);
+      await page.keyboard.press("Escape");
+      await modal(false);
+      assert.equal(
+        await run(() => document.activeElement.textContent),
+        "Open it",
+      );
+    },
+  );
+
+  await check("headings stay in a table that scrolls", async () => {
+    await show("Table", {
+      sticky: true,
+      stripes: true,
+      height: 120,
+      columns: [{ key: "a", label: "A" }],
+      rows: Array.from({ length: 30 }, (_, i) => ({ a: "Row " + i })),
+    });
+    const table = box.locator(".cu-table");
+    // Wide enough to be a table and no cards.
+    await table.evaluate((el) => (el.parentElement.style.width = "600px"));
+    await table.evaluate((el) => (el.scrollTop = 300));
+    const [head, whole] = [
+      await box.locator("thead th").boundingBox(),
+      await table.boundingBox(),
+    ];
+    assert.equal(Math.round(whole.height), 120);
+    assert.ok(Math.abs(head.y - whole.y) < 2, "the heading is at the top");
+  });
+
+  const settled = () =>
+    run(() => {
+      for (const motion of document.getAnimations()) motion.finish();
+    });
+  const sized = async (width, height, use) => {
+    const before = page.viewportSize();
+    await page.setViewportSize({ width, height });
+    try {
+      await use();
+    } finally {
+      await page.setViewportSize(before);
+    }
+  };
+
+  await check("tabs are a column on a wide screen only", async () => {
+    await show(
+      "SlidingTabs",
+      { items: ["One", "Two", "Three"], orient: "vertical-wide" },
+      ["onChange"],
+    );
+    const apart = async () => {
+      const [a, b] = [
+        await button("One").boundingBox(),
+        await button("Two").boundingBox(),
+      ];
+      return b.y > a.y + 10;
+    };
+    await sized(1100, 800, async () => {
+      assert.equal(await apart(), true);
+      await button("One").focus();
+      await page.keyboard.press("ArrowDown");
+      await logged(1);
+    });
+    await sized(800, 800, async () => {
+      assert.equal(await apart(), false);
+      // Up and down belong to the page there.
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowRight");
+      await logged(1, 2);
+    });
+  });
+
+  await check("a dialog is a sheet on a phone, and its header pulls", () =>
+    sized(390, 700, async () => {
+      await show("Dialog", {
+        trigger: "Open it",
+        title: "Pull me",
+        placement: "top",
+        phone: "sheet",
+        grip: true,
+        pull: true,
+      });
+      await button("Open it").click();
+      await modal(true);
+      await settled();
+      const sheet = await box.locator("dialog").boundingBox();
+      assert.equal(Math.round(sheet.y + sheet.height), 700);
+      const title = await box.locator("h2").boundingBox();
+      await page.mouse.move(title.x + 5, title.y + 5);
+      await page.mouse.down();
+      await page.mouse.move(title.x + 5, title.y + 60);
+      await page.waitForTimeout(60);
+      await page.mouse.move(title.x + 5, Math.min(690, title.y + 150));
+      await page.mouse.up();
+      await modal(false);
+      // Opened again at once, it is in its place.
+      await button("Open it").click();
+      await modal(true);
+      await settled();
+      const again = await box.locator("dialog").boundingBox();
+      assert.equal(Math.round(again.y), Math.round(sheet.y));
+      await page.keyboard.press("Escape");
+      await modal(false);
+    }),
+  );
+
+  await check("a page puts a menu in its own place on a phone", async () => {
+    await show("DropMenu", { label: "More", items: [{ label: "Edit" }] });
+    await run(() => {
+      const style = document.createElement("style");
+      style.id = "own-place";
+      style.textContent =
+        "@media (max-width: 640px) { .cu-menu-list { --cu-placed: page; inset: auto 8px 9px; } }";
+      document.head.append(style);
+    });
+    const place = () =>
+      run(() => {
+        const list = document.querySelector(".cu-menu-list:popover-open");
+        const at = list.getBoundingClientRect();
+        return [at.left, innerHeight - at.bottom].map(Math.round);
+      });
+    await sized(900, 700, async () => {
+      await button("More").click();
+      await box.locator(".cu-menu-list").waitFor();
+      await settled();
+      assert.notDeepEqual(await place(), [8, 9]);
+      await page.setViewportSize({ width: 500, height: 700 });
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector(".cu-menu-list:popover-open")
+            .getBoundingClientRect().left === 8,
+      );
+      assert.deepEqual(await place(), [8, 9]);
+      await page.keyboard.press("Escape");
+    });
+    await run(() => document.querySelector("#own-place").remove());
+  });
+
+  await check("the words of a tooltip stay on the screen", async () => {
+    await show("Tooltip", {
+      trigger: "?",
+      content: "Copies the link to this page for you",
+      wait: 0,
+    });
+    await run(() => {
+      const tip = document.querySelector(".cu-tip");
+      tip.style.position = "fixed";
+      tip.style.inset = "2px auto auto 2px";
+    });
+    await box.locator(".cu-tip button").hover();
+    await box.locator('.cu-tip[data-open="true"]').waitFor();
+    await settled();
+    const words = await box.locator('[role="tooltip"]').boundingBox();
+    assert.ok(words.x >= 0 && words.y >= 0, JSON.stringify(words));
+  });
+
+  await check("a field with only a line under it", async () => {
+    for (const name of ["TextField", "SelectField"]) {
+      await show(name, { label: "Name", look: "line" });
+      const widths = await box
+        .locator(".cu-input-box")
+        .evaluate((el) => getComputedStyle(el).borderWidth);
+      assert.equal(widths, "0px 0px 1px", name);
+    }
   });
 }

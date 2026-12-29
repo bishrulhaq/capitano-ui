@@ -94,7 +94,10 @@ test("everyday controls drop unsafe input", () => {
 
   html = renderToStaticMarkup(h(RadioGroup, { options: many }));
   assert.equal(html.split('type="radio"').length - 1, 40);
-  assert.match(html, /^<fieldset class="cu-radio"><legend>Plan<\/legend>/);
+  assert.match(
+    html,
+    /^<fieldset class="cu-radio" data-cu-live=""><legend>Plan<\/legend>/,
+  );
   html = renderToStaticMarkup(h(DropMenu, { items: many }));
   assert.equal(html.split('role="menuitem"').length - 1, 40);
   assert.match(html, /aria-haspopup="menu" aria-expanded="false"/);
@@ -104,6 +107,6 @@ test("everyday controls drop unsafe input", () => {
   html = renderToStaticMarkup(
     h(Checkbox, { label: bad, defaultChecked: true }),
   );
-  assert.match(html, /<input type="checkbox" checked=""/);
+  assert.match(html, /<input type="checkbox"[^>]* checked=""/);
   assert.doesNotMatch(html, /<script/);
 });

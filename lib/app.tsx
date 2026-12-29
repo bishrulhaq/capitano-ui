@@ -277,6 +277,7 @@ export function CommandMenu({
   hotkey = "",
   remote = false,
   loading = false,
+  clip = false,
   onQuery,
   onRun,
   ...panel
@@ -293,12 +294,18 @@ export function CommandMenu({
   remote?: boolean;
   /** Says that an answer is on its way. */
   loading?: boolean;
+  /** Ends a long row in dots, in place of a second line. */
+  clip?: boolean;
   /** What was typed, a moment after the last key. Answer with new commands. */
   onQuery?: (query: string) => void;
   onRun?: (command: Command) => void;
 }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  // The row that someone went to, which stays theirs when new ones arrive.
+  const [reached, setReached] = useState("");
+  // An Enter that came before the rows did.
+  const early = useRef({ query: "", until: 0 });
   const [ran, setRan] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -325,7 +332,17 @@ export function CommandMenu({
     }, 160);
     return () => clearTimeout(wait);
   }, [query]);
-  const current = Math.min(active, found.length - 1);
+  const keyOf = (command: Command) => command.href ?? command.label;
+  const kept =
+    reached && found[active] && keyOf(found[active].command) === reached
+      ? active
+      : found.findIndex(({ command }) => keyOf(command) === reached);
+  const current =
+    kept >= 0 ? kept : Math.min(reached ? 0 : active, found.length - 1);
+  function reach(index: number) {
+    setActive(index);
+    setReached(keyOf(found[index].command));
+  }
   // An answer of a server can change the rows while the marker stays.
   const rows = found.map(({ command }) => command.label).join("\n");
   useEffect(() => {
@@ -341,6 +358,13 @@ export function CommandMenu({
     if (el.offsetTop + el.offsetHeight > box.scrollTop + box.clientHeight)
       box.scrollTop = el.offsetTop + el.offsetHeight - box.clientHeight;
   }, [current, query, rows]);
+  useEffect(() => {
+    const { query: then, until } = early.current;
+    if (loading || !until || !rows) return;
+    early.current = { query: "", until: 0 };
+    if (then === query && Date.now() < until)
+      list.current?.querySelector<HTMLElement>("[aria-selected=true]")?.click();
+  }, [loading, rows, query]);
   useEffect(() => {
     if (!hotkey) return;
     const letter = hotkey.toLowerCase();
@@ -358,7 +382,11 @@ export function CommandMenu({
     onRun?.(command);
   }
   return (
-    <div {...panelProps("cu-command", panel, undefined, "tick")} data-live="">
+    <div
+      {...panelProps("cu-command", panel, undefined, "tick")}
+      data-cu-live=""
+      data-clip={clip ? "" : undefined}
+    >
       <label>
         <Search size={15} />
         <input
@@ -373,18 +401,27 @@ export function CommandMenu({
           onChange={(e) => {
             setQuery(e.target.value);
             setActive(0);
+            setReached("");
+            early.current = { query: "", until: 0 };
           }}
           onKeyDown={(e) => {
             const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
             if (step && found.length) {
               e.preventDefault();
-              setActive((current + step + found.length) % found.length);
+              reach((current + step + found.length) % found.length);
+            }
+            const end = { Home: 0, End: found.length - 1 }[e.key];
+            if (end !== undefined && found.length && !e.shiftKey) {
+              e.preventDefault();
+              reach(end);
             }
             // A click, so a row with an address leads there.
-            if (e.key === "Enter" && found[current])
+            if (e.key === "Enter" && found[current] && !loading)
               list.current
                 ?.querySelector<HTMLElement>("[aria-selected=true]")
                 ?.click();
+            else if (e.key === "Enter" && remote)
+              early.current = { query, until: Date.now() + 5000 };
             if (e.key === "Escape") setQuery("");
           }}
         />
@@ -408,7 +445,11 @@ export function CommandMenu({
             tabIndex: -1,
             id: id + i,
             "aria-selected": i === current,
-            onPointerEnter: () => setActive(i),
+            // Not when it enters: rows that appear under a resting pointer
+            // must not take the place of the one the keys went to.
+            onPointerMove: () => {
+              if (i !== current) reach(i);
+            },
             onClick: () => run(command),
           };
           const words = (

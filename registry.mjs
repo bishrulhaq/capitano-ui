@@ -195,9 +195,11 @@ const borrows = {
   CodeField: ["TextField"],
   ToggleGroup: ["Toggle"],
   FileButton: ["Button"],
-  ProgressRing: ["ProgressBar"],
   Dialog: ["Button"],
   Popover: ["DropMenu"],
+  Stat: ["DotFigure"],
+  PageHeader: ["BarLook"],
+  Toolbar: ["BarLook"],
 };
 // Framework-free modules that are copied in with what imports from them.
 const cores = Object.fromEntries(
@@ -211,8 +213,10 @@ const cores = Object.fromEntries(
     "dots-svg",
   ].map((name) => [name, whole(name + ".ts")]),
 );
-const coresFor = (module, identifiers) =>
-  module.statements
+// What a core itself imports from another one.
+const coreNeeds = { commands: ["float"] };
+const coresFor = (module, identifiers) => {
+  const wanted = module.statements
     .filter(ts.isImportDeclaration)
     .filter((s) => {
       const name = s.moduleSpecifier.text.slice(2, -3);
@@ -223,7 +227,10 @@ const coresFor = (module, identifiers) =>
         )
       );
     })
-    .map((s) => cores[s.moduleSpecifier.text.slice(2, -3)]);
+    .map((s) => s.moduleSpecifier.text.slice(2, -3));
+  const all = wanted.flatMap((name) => [...(coreNeeds[name] ?? []), name]);
+  return [...new Set(all)].map((name) => cores[name]);
+};
 for (const group of [
   "chat",
   "app",
@@ -528,6 +535,14 @@ onBeforeUnmount(() => handle?.destroy());
 }
 // The same shared file, for pages that do not use React.
 writeFileSync("package/theme.css", registry.$theme.style);
+// The signs of dot figures, for a server that draws them itself.
+{
+  const { dotSigns } = await import("./package/dots-svg.js");
+  const signs = Object.fromEntries(
+    Object.entries(dotSigns).map(([sign, rows]) => [sign, rows.split(" ")]),
+  );
+  writeFileSync("package/dot-signs.json", JSON.stringify(signs, null, 2));
+}
 writeFileSync("package/registry.json", JSON.stringify(registry, null, 2));
 
 // The same styles in small files, for apps that use a few components and do
@@ -547,10 +562,21 @@ writeFileSync("package/registry.json", JSON.stringify(registry, null, 2));
     "package/css/base.css",
     '@import "../theme.css";\n' + common.join(""),
   );
+  const fileOf = (name) =>
+    name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  writeFileSync("package/css/bar-look.css", styles.BarLook);
   for (const [id, entry] of Object.entries(registry)) {
     if (id.startsWith("$") || !entry.style) continue;
     let own = entry.style.replace('@import "./capitano-theme.css";\n', "");
     for (const block of common) own = own.split(block).join("");
+    // What it takes from another part stays in the file of that part, so that
+    // a page with both does not get the same rules twice.
+    for (const other of [...(borrows[entry.name] ?? [])].reverse())
+      own =
+        '@import "./' +
+        fileOf(other) +
+        '.css";\n' +
+        own.split(styles[other]).join("");
     // Layout pieces are styled by the theme file alone.
     if (own.trim()) writeFileSync("package/css/" + id + ".css", own);
   }

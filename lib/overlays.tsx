@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "./glyphs.js";
 import { basicOne, basicProps, type BasicProps } from "./basic.js";
 import { openDialog, startCommands } from "./commands.js";
-import { floatWith } from "./float.js";
+import { floatWith, startPanels } from "./float.js";
 import { startToasts } from "./toast.js";
 
 /* ---------------------------------------------------------------- Dialog */
@@ -22,6 +22,9 @@ export function Dialog({
   actions,
   size,
   placement,
+  grip = false,
+  pull = false,
+  phone,
   open,
   defaultOpen = false,
   dialogId,
@@ -38,8 +41,17 @@ export function Dialog({
   /** Buttons along the bottom. */
   actions?: ReactNode;
   size?: "s" | "m" | "l" | "full";
-  /** sheet sits at the bottom, side at the edge of the screen. */
-  placement?: "center" | "sheet" | "side";
+  /**
+   * sheet sits at the bottom, side at the end edge of the screen and side-start
+   * at the other one. top is near the top, for a search.
+   */
+  placement?: "center" | "sheet" | "side" | "side-start" | "top";
+  /** A handle to pull a sheet shut with. A side gets it on a phone. */
+  grip?: boolean;
+  /** The header pulls it shut too, and not only the handle. */
+  pull?: boolean;
+  /** sheet makes it a sheet at the bottom of a phone, whatever placement is. */
+  phone?: "sheet";
   /** Set it to open and close the dialog yourself. */
   open?: boolean;
   /** Open when the page arrives, for a form that came back with errors. */
@@ -96,19 +108,21 @@ export function Dialog({
         id={key}
         className="cu-dialog"
         open={first}
-        data-modal=""
+        data-cu-live=""
         data-size={basicOne(size, ["s", "m", "l", "full"], "m")}
         data-placement={basicOne(
           placement,
-          ["center", "sheet", "side"],
+          ["center", "sheet", "side", "side-start", "top"],
           "center",
         )}
+        data-phone={phone === "sheet" ? "sheet" : undefined}
         aria-labelledby={key + "-title"}
         aria-describedby={note ? key + "-note" : undefined}
         // Older versions of React pass this on as it is written.
         {...{ closedby: "any" }}
       >
-        <header className="cu-head">
+        {grip && <div className="cu-grip" aria-hidden="true" />}
+        <header className="cu-head" data-cu-pull={pull ? "" : undefined}>
           <div>
             <h2 id={key + "-title"}>{title}</h2>
             {note && <p id={key + "-note"}>{note}</p>}
@@ -131,9 +145,11 @@ export function Dialog({
 export function Popover({
   label = "Filters",
   trigger,
+  icon,
   title,
   children = "Anything can go in here.",
   align,
+  placed = false,
   disabled = false,
   onToggle,
   ...rest
@@ -142,16 +158,21 @@ export function Popover({
   label?: string;
   /** Shown on the button in place of the text, which stays its name. */
   trigger?: ReactNode;
+  /** Makes the button only an icon. The text stays its name. */
+  icon?: ReactNode;
   /** A heading in the card. */
   title?: string;
   children?: ReactNode;
   /** Which edge of the button the card lines up with. */
   align?: "start" | "end";
+  /** The page puts the card in its place itself, with styles of its own. */
+  placed?: boolean;
   disabled?: boolean;
   /** Called with true when it opens. */
   onToggle?: (open: boolean) => void;
 }) {
   const id = useId();
+  const own = trigger ?? icon;
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -165,6 +186,7 @@ export function Popover({
   // Not onToggle, which React 18 only knows on <details>.
   useEffect(() => {
     const el = card.current!;
+    startPanels();
     const toggled = (event: Event) => {
       const now = (event as ToggleEvent).newState === "open";
       setOpen(now);
@@ -174,9 +196,9 @@ export function Popover({
     return () => el.removeEventListener("toggle", toggled);
   }, []);
   useEffect(() => {
-    if (!open || !card.current || !button.current) return;
+    if (!open || placed || !card.current || !button.current) return;
     return floatWith(card.current, button.current, align === "end");
-  }, [open, align]);
+  }, [open, align, placed]);
   return (
     <span {...basicProps("cu-pop", rest, undefined, "tick")}>
       <button
@@ -185,9 +207,10 @@ export function Popover({
         className="cu-menu-trigger"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={trigger ? label : undefined}
-        title={trigger ? label : undefined}
+        aria-label={own ? label : undefined}
+        title={own ? label : undefined}
         data-custom={trigger ? "" : undefined}
+        data-icon={trigger || !icon ? undefined : ""}
         disabled={disabled}
         onPointerDown={() => (wasOpen.current = open)}
         onClick={(e) => {
@@ -195,7 +218,7 @@ export function Popover({
           else card.current?.togglePopover();
         }}
       >
-        {trigger ?? (
+        {own ?? (
           <>
             {label}
             <ChevronDown size={15} />
@@ -209,7 +232,8 @@ export function Popover({
         className="cu-pop-card"
         role="group"
         aria-label={title ?? label}
-        data-live=""
+        data-cu-live=""
+        data-cu-placed={placed ? "" : undefined}
       >
         {title && <strong>{title}</strong>}
         {children}

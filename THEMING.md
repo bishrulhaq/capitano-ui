@@ -182,6 +182,64 @@ For a page with no lines at all, set the first two to `transparent`, `--cap-fill
 
 Components read these through short internal names (`--p-bg`, `--p-fg`, `--p-muted`, `--p-line`, `--p-soft`, `--p-accent`, `--p-blur`, `--p-shadow`). You can use them in your own CSS too, and your element will follow the theme.
 
+### Tokens of single parts
+
+Each of these has a value of its own in the part, so it only matters once you set it, on the page or on one part.
+
+| Token                                                                                              | What it sets                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--cu-control-height`                                                                              | Least height of buttons, fields and choices, such as `40px` for a finger, on the page or on one part. Not for the rows of menus and lists                               |
+| `--cap-danger-fill`                                                                                | Fill of a solid danger button, which has white words on it. For a theme whose `--cap-danger` is light                                                                   |
+| `--cu-btn-soft-ink`                                                                                | Text of a soft button                                                                                                                                                   |
+| `--cu-btn-link-ink`                                                                                | Text of a button that reads as a link                                                                                                                                   |
+| `--cu-pressed-ring`                                                                                | Ring around a button that is switched on. `transparent` for none                                                                                                        |
+| `--cu-toggle-on-bg`, `--cu-toggle-on-ink`                                                          | Fill and text of a pressed toggle                                                                                                                                       |
+| `--cu-field-line`                                                                                  | The line under a field with `look="line"`                                                                                                                               |
+| `--cu-error-size`                                                                                  | Size of an error that stands alone                                                                                                                                      |
+| `--cu-box-fill`                                                                                    | Fill of an empty checkbox or radio, for a theme without lines                                                                                                           |
+| `--cu-segment`                                                                                     | Fill of the chosen part of a segmented control                                                                                                                          |
+| `--cu-chip-width`                                                                                  | Where a chip that is cut off ends                                                                                                                                       |
+| `--cu-grow-min`, `--cu-grow-max`                                                                   | Heights of a text area that grows                                                                                                                                       |
+| `--cu-tabs-min`, `--cu-tab-shadow`                                                                 | Least width of a row of tabs, and the shadow of its marker                                                                                                              |
+| `--cu-plate-radius`, `--cu-plate-shadow`                                                           | Corners and shadow of cards alone. Without them they follow the theme. No shadow is `0 0 #0000`, and not `none`, which would take the edge of a bare card away too      |
+| `--cu-plate-bg`                                                                                    | Fill of a card. Not inherited, so set it on the card itself: `.cu-plate { --cu-plate-bg: … }`                                                                           |
+| `--cu-details-shadow`                                                                              | Shadow of a disclosure that looks like a card                                                                                                                           |
+| `--cu-details-radius`, `--cu-list-radius`                                                          | Corners of a disclosure and of the rows of a list                                                                                                                       |
+| `--cu-menu-bg`                                                                                     | Fill of a menu and a popover                                                                                                                                            |
+| `--cu-command-width`, `--cu-command-height`, `--cu-command-max`, `--cu-command-bar`                | Size of a command list, and the bar on its chosen row                                                                                                                   |
+| `--cu-table-stripe`, `--cu-table-radius`, `--cu-table-head`, `--cu-table-top`, `--cu-table-height` | Stripes, headings that stay, and a table that scrolls. `--cu-table-head` is `--cap-bg` until you set it, so on a card set it to `var(--cap-surface)`                    |
+| `--cu-table-hover`, `--cu-table-box-radius`, `--cu-table-overscroll`                               | The row that is pointed at, and the corners and the end of a table that scrolls                                                                                         |
+| `--cu-facts-label-max`                                                                             | Widest that the labels of facts with `look="fit"` can get (70%)                                                                                                         |
+| `--cu-side-inset`, `--cu-side-radius`                                                              | Space around a dialog at the side, and its corners                                                                                                                      |
+| `--cu-life`                                                                                        | How long a toast stays (6s, and 9s with a button). For all toasts set it on `.cu-toaster .cu-toastie:has(form, .cu-toastie-do)` too, as the library sets it there again |
+| `--cu-mosaic-edge`                                                                                 | Height of the squares at the bottom of a phone, with `clear`                                                                                                            |
+| `--cu-mosaic-from`, `--cu-mosaic-to`, `--cu-mosaic-strength`                                       | Squares of a mosaic                                                                                                                                                     |
+| `--cu-mosaic-bg`, `--cu-mosaic-radius`, `--cu-mosaic-shadow`                                       | Its surface                                                                                                                                                             |
+| `--cu-bar-top`, `--cu-bar-radius`, `--cu-bar-layer`, `--cu-glass-bg`, `--cu-glass-blur`            | A toolbar or page header that is filled, glass or sticky                                                                                                                |
+| `--cu-pagehead-title-size`, `--cu-pagehead-title-weight`, `--cu-pagehead-note-size`                | Title and note of a page header                                                                                                                                         |
+| `--cu-stat-size`, `--cu-stat-weight`, `--cu-stat-tracking`, `--cu-stat-leading`                    | The figure of a stat                                                                                                                                                    |
+| `--av`, `--av-hue`, `--av-from`, `--av-to`, `--av-image`, `--av-weight`                            | Size, hue, fill and initials of an avatar. `--av-image` lies over the fill                                                                                              |
+| `--cu-size`, `--cu-ring-text`, `--cu-bone-height`, `--cu-stat-height`                              | Sizes of a progress ring, a skeleton block and the figure of a stat                                                                                                     |
+
+### A dark part on a light page
+
+Everything in a part follows the tokens around it. So a dark stage on a light page is a box that sets them:
+
+```css
+.night {
+  --cap-bg: #0f1218;
+  --cap-surface: #191d26;
+  --cap-fg: #f3f5f8;
+  --cap-muted: #a3abb8;
+  --cap-line: #ffffff24;
+  color-scheme: dark;
+  color: var(--cap-fg);
+  background: var(--cap-bg);
+}
+```
+
+`data-cap-mode="dark"` on the box does the same with the dark colors of your theme. The box still needs the last two lines.
+
 ## Per-component overrides still work
 
 Props win over the theme for one component:
@@ -311,7 +369,7 @@ Both give `bg-cap-surface`, `text-cap-muted`, `bg-cap-accent/20`, `border-cap-li
 
 ## Vue, Svelte, Angular and plain HTML
 
-Every component is in `capitano-ui/vue` and `capitano-ui/svelte` too; the [README](README.md#vue-svelte-and-plain-javascript) shows how to use them. The theme layer has no framework in it, so the same themes, modes, materials, tokens, utility classes and Tailwind preset work everywhere.
+Every component is in `capitano-ui/vue` and `capitano-ui/svelte` too; the [README](https://github.com/bishrulhaq/capitano-ui/blob/main/README.md#vue-svelte-and-plain-javascript) shows how to use them. The theme layer has no framework in it, so the same themes, modes, materials, tokens, utility classes and Tailwind preset work everywhere.
 
 Shared by every framework:
 

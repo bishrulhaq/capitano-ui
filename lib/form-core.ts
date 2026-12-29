@@ -48,3 +48,55 @@ export function goToField(key: string) {
   target.scrollIntoView({ block: "center" });
   return true;
 }
+
+/** Makes a text area as tall as its text, where the styles alone cannot. */
+export function growField(field: HTMLTextAreaElement) {
+  if (CSS.supports("field-sizing", "content")) return;
+  field.style.height = "auto";
+  const edges = field.offsetHeight - field.clientHeight;
+  field.style.height = field.scrollHeight + edges + "px";
+}
+
+/**
+ * What to read out near the limit of a field, or nothing. one is the text for a
+ * single letter, in place of words.
+ */
+export function lettersLeft(
+  length: number,
+  most: number,
+  words?: string,
+  one?: string,
+) {
+  const left = most - length;
+  if (left > Math.min(20, most / 2)) return "";
+  const own = left === 1 ? one || words : words;
+  return (own || (left === 1 ? "{n} letter left" : "{n} letters left"))
+    .split("{n}")
+    .join(String(Math.max(0, left)));
+}
+
+const stops =
+  "a[href], button:not(:disabled), input:not(:disabled, [type=hidden]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex='-1'])";
+const shown = (element: Element) => element.getClientRects().length > 0;
+
+/**
+ * Lets a part leave with its motion, and then calls gone. A focus in it moves
+ * on to what follows, and not to the top of the page.
+ */
+export function leavePart(part: HTMLElement, gone: () => void) {
+  if (part.contains(document.activeElement)) {
+    const all = Array.from(
+      document.querySelectorAll<HTMLElement>(stops),
+    ).filter((one) => !part.contains(one) && shown(one));
+    const next = all.find(
+      (one) =>
+        part.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    (next ?? all[all.length - 1])?.focus({ preventScroll: true });
+  }
+  part.setAttribute("data-cu-leaving", "");
+  const motions = part
+    .getAnimations()
+    .filter((motion) => (motion as CSSAnimation).animationName === "cu-leave");
+  void Promise.allSettled(motions.map((motion) => motion.finished)).then(gone);
+}

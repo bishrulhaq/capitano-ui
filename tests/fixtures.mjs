@@ -50,5 +50,6 @@ export const fixtures = {
     focus: false,
   },
   IconButton: { label: "Add" },
+  Toolbar: { title: "Notes", label: "Filters", children: "All notes" },
   SlidingTabs: { items: ["Day", "Week", "Month"] },
 };

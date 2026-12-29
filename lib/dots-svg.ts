@@ -25,7 +25,7 @@ export type DotSvgShape = {
 };
 
 // 5 by 7 dots. Each word is a row, and 1 is a lit dot.
-const font: Record<string, string> = {
+export const dotSigns: Record<string, string> = {
   "0": "01110 10001 10011 10101 11001 10001 01110",
   "1": "00100 01100 00100 00100 00100 00100 01110",
   "2": "01110 10001 00001 00010 00100 01000 11111",
@@ -100,7 +100,7 @@ export function dotShape(
     : ""
   ).slice(0, 40)) {
     const lines = (
-      /^[0-9:.,\-/%]$/.test(letter) ? font[letter] : font[" "]
+      /^[0-9:.,\-/%]$/.test(letter) ? dotSigns[letter] : dotSigns[" "]
     ).split(" ");
     lines.forEach((line, y) =>
       [...line].forEach((one, i) => {
