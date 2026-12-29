@@ -23,7 +23,7 @@ body:
     id: version
     attributes:
       label: Version of capitano-ui
-      placeholder: 0.1.0-beta.3
+      placeholder: 0.1.0-beta.4
     validations:
       required: true
   - type: dropdown

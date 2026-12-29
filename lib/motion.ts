@@ -181,6 +181,10 @@ export function cleanHref(value: unknown): string | undefined {
     : undefined;
 }
 
+/** An address for a form to post to: the web, or a place on this site. */
+export const cleanAction = (value: unknown) =>
+  /^(mailto|tel|#)/i.test(String(value)) ? undefined : cleanHref(value);
+
 /**
  * A picture address, or undefined. Allowed: http and https, a path on the
  * same site, a blob made in the page, and png, jpeg, webp, gif or avif data.

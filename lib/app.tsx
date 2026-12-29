@@ -242,6 +242,8 @@ export function Modal({
 
 export type Command = {
   label: string;
+  /** A second line under the label. */
+  note?: string;
   group?: string;
   keys?: string;
   icon?: ReactNode;
@@ -273,6 +275,9 @@ export function CommandMenu({
   placeholder = "Type a command",
   empty = "Nothing matches",
   hotkey = "",
+  remote = false,
+  loading = false,
+  onQuery,
   onRun,
   ...panel
 }: PanelProps & {
@@ -281,6 +286,15 @@ export function CommandMenu({
   empty?: string;
   /** A letter that focuses the menu with Command or Control. */
   hotkey?: string;
+  /**
+   * The commands are the answer of a server to what was typed. They are shown
+   * as they come, in their order, and not searched again.
+   */
+  remote?: boolean;
+  /** Says that an answer is on its way. */
+  loading?: boolean;
+  /** What was typed, a moment after the last key. Answer with new commands. */
+  onQuery?: (query: string) => void;
   onRun?: (command: Command) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -291,19 +305,42 @@ export function CommandMenu({
   const [marker, setMarker] = useState({ top: 0, height: 0 });
   const id = useId();
   const found = commands
-    .map((command) => ({ command, score: fuzzy(command.label, query) }))
+    .map((command) => ({
+      command,
+      score: remote ? 0 : fuzzy(command.label, query),
+    }))
     .filter((item) => item.score >= 0);
-  if (query) found.sort((a, b) => a.score - b.score);
+  if (query && !remote) found.sort((a, b) => a.score - b.score);
+  // The newest listener, so a new one does not start the wait again.
+  const ask = useRef(onQuery);
+  useEffect(() => {
+    ask.current = onQuery;
+  });
+  const typed = useRef("");
+  useEffect(() => {
+    if (query === typed.current) return;
+    const wait = setTimeout(() => {
+      typed.current = query;
+      ask.current?.(query);
+    }, 160);
+    return () => clearTimeout(wait);
+  }, [query]);
   const current = Math.min(active, found.length - 1);
+  // An answer of a server can change the rows while the marker stays.
+  const rows = found.map(({ command }) => command.label).join("\n");
   useEffect(() => {
     const el = list.current?.querySelector<HTMLElement>("[aria-selected=true]");
     if (!el) return;
-    setMarker({ top: el.offsetTop, height: el.offsetHeight });
+    setMarker((old) =>
+      old.top === el.offsetTop && old.height === el.offsetHeight
+        ? old
+        : { top: el.offsetTop, height: el.offsetHeight },
+    );
     const box = list.current!;
     if (el.offsetTop < box.scrollTop) box.scrollTop = el.offsetTop - 24;
     if (el.offsetTop + el.offsetHeight > box.scrollTop + box.clientHeight)
       box.scrollTop = el.offsetTop + el.offsetHeight - box.clientHeight;
-  }, [current, query]);
+  }, [current, query, rows]);
   useEffect(() => {
     if (!hotkey) return;
     const letter = hotkey.toLowerCase();
@@ -321,7 +358,7 @@ export function CommandMenu({
     onRun?.(command);
   }
   return (
-    <div {...panelProps("cu-command", panel, undefined, "tick")}>
+    <div {...panelProps("cu-command", panel, undefined, "tick")} data-live="">
       <label>
         <Search size={15} />
         <input
@@ -352,7 +389,13 @@ export function CommandMenu({
           }}
         />
       </label>
-      <div ref={list} id={id} role="listbox" aria-label="Commands">
+      <div
+        ref={list}
+        id={id}
+        role="listbox"
+        aria-label="Commands"
+        aria-busy={loading || undefined}
+      >
         <i
           aria-hidden="true"
           style={cleanStyle(marker)}
@@ -371,13 +414,16 @@ export function CommandMenu({
           const words = (
             <>
               {command.icon}
-              <span>{command.label}</span>
+              <span>
+                {command.label}
+                {command.note && <small>{command.note}</small>}
+              </span>
               {command.keys && <kbd>{command.keys}</kbd>}
             </>
           );
           return (
-            <div key={command.label}>
-              {!query &&
+            <div key={remote ? i : command.label}>
+              {(!query || remote) &&
                 command.group &&
                 command.group !== found[i - 1]?.command.group && (
                   <small>{command.group}</small>
@@ -394,10 +440,14 @@ export function CommandMenu({
             </div>
           );
         })}
-        {!found.length && <span>{empty}</span>}
+        {!found.length && <span>{loading ? "Searching" : empty}</span>}
       </div>
       <div role="status">
-        {ran ? "Ran " + ran : "Arrows to move, Enter to run"}
+        {loading
+          ? "Searching"
+          : ran
+            ? "Ran " + ran
+            : "Arrows to move, Enter to run"}
       </div>
     </div>
   );
@@ -558,6 +608,17 @@ export function SelectMenu({
   );
 }
 
+export type AccordionItem = {
+  title: string;
+  body: ReactNode;
+  /** Shown in place of the number. */
+  icon?: ReactNode;
+  /** A second line under the title. */
+  note?: string;
+  /** A small number at the end. */
+  count?: number;
+};
+
 export function Accordion({
   items = [
     {
@@ -578,7 +639,7 @@ export function Accordion({
   variant = "cards",
   ...panel
 }: PanelProps & {
-  items?: { title: string; body: ReactNode }[];
+  items?: AccordionItem[];
   multiple?: boolean;
   /** Item open on mount. -1 starts closed. */
   defaultOpen?: number;
@@ -609,8 +670,14 @@ export function Accordion({
                 )
               }
             >
-              <b aria-hidden="true">{String(i + 1).padStart(2, "0")}</b>
-              <span>{item.title}</span>
+              {item.icon ?? (
+                <b aria-hidden="true">{String(i + 1).padStart(2, "0")}</b>
+              )}
+              <span>
+                {item.title}
+                {item.note && <small>{item.note}</small>}
+              </span>
+              {!!item.count && item.count > 0 && <em>{item.count}</em>}
               <Plus size={16} />
             </button>
             <div className="cu-fold" data-open={expanded} id={id + i}>

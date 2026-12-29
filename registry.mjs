@@ -186,7 +186,44 @@ const dotCore = whole("dots-core.ts");
 // The framework-free Shipmate code, copied in with the component.
 const mateCore = whole("mate-core.ts");
 // Styles a component borrows from another one.
-const borrows = { AvatarGroup: "Avatar", SpotlightCard: "BentoGrid" };
+const borrows = {
+  AvatarGroup: ["Avatar"],
+  SpotlightCard: ["BentoGrid"],
+  IconButton: ["Button"],
+  SelectField: ["TextField"],
+  NumberField: ["TextField"],
+  CodeField: ["TextField"],
+  ToggleGroup: ["Toggle"],
+  FileButton: ["Button"],
+  ProgressRing: ["ProgressBar"],
+  Dialog: ["Button"],
+  Popover: ["DropMenu"],
+};
+// Framework-free modules that are copied in with what imports from them.
+const cores = Object.fromEntries(
+  [
+    "basic",
+    "float",
+    "commands",
+    "form-core",
+    "toast",
+    "mosaic",
+    "dots-svg",
+  ].map((name) => [name, whole(name + ".ts")]),
+);
+const coresFor = (module, identifiers) =>
+  module.statements
+    .filter(ts.isImportDeclaration)
+    .filter((s) => {
+      const name = s.moduleSpecifier.text.slice(2, -3);
+      return (
+        Object.hasOwn(cores, name) &&
+        s.importClause.namedBindings.elements.some((n) =>
+          identifiers.has(n.name.text),
+        )
+      );
+    })
+    .map((s) => cores[s.moduleSpecifier.text.slice(2, -3)]);
 for (const group of [
   "chat",
   "app",
@@ -196,6 +233,9 @@ for (const group of [
   "mate",
   "layout",
   "basics",
+  "fields",
+  "surfaces",
+  "overlays",
 ]) {
   const module = parse(group + ".tsx");
   const top = module.statements.filter(
@@ -230,6 +270,7 @@ for (const group of [
       ...(group === "layout" ? [layCore] : []),
       ...(group === "charts" ? [dotCore] : []),
       ...(group === "mate" ? [mateCore] : []),
+      ...coresFor(module, identifiers),
       ...icons,
       // Only what the file imports from the canvas module, so a local name
       // such as noise never pulls in a drawing with the same name.
@@ -259,7 +300,7 @@ for (const group of [
         : styles.base +
           styles.Panel +
           (group === "charts" ? styles.Dots + styles.DotReadout : "") +
-          (borrows[name] ? styles[borrows[name]] : "") +
+          (borrows[name] ?? []).map((other) => styles[other]).join("") +
           styles[name] +
           styles.motion +
           styles.Enter,

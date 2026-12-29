@@ -72,6 +72,21 @@ export {
   type MateState,
   type MateMood,
 } from "./mate-core.js";
+export {
+  dotSvg,
+  dotShape,
+  type DotSvgKind,
+  type DotSvgOptions,
+  type DotSvgShape,
+} from "./dots-svg.js";
+export {
+  mountMosaic,
+  mosaicPatterns,
+  type MosaicHandle,
+  type MosaicOptions,
+  type MosaicPattern,
+} from "./mosaic.js";
+export { toast, type ToastOptions } from "./toast.js";
 export { mountMate, type MateHandle } from "./mate-dom.js";
 export {
   mountDots,

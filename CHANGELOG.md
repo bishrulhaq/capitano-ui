@@ -2,6 +2,42 @@
 
 What changed in each version of `capitano-ui`. While it is in beta, names and props can still change between versions.
 
+## 0.1.0-beta.4 (unreleased)
+
+### Check when you update
+
+- **Light or dark:** on a page with no theme, parts now follow the page's `color-scheme`, which is light unless you set it. Before, some started dark and some light. Put `data-cap-mode="dark"` on `<html>` to keep everything dark.
+- **`MorphSwitch`** is a real checkbox now: `<label class="cu-switch"><input type="checkbox" role="switch"><i></i>…`. It was a `<button>`. CSS and tests that look for the button have to follow. In Svelte, bind it with `bind:checked`, as `Checkbox`. `bind:value` is now the value that a form sends.
+- **`SlidingTabs`** has no `<i>` marker any more. The open tab draws it with `::before`. Items with an address are links in a `<nav>`.
+- **`TextField`** has no placeholder unless you set one.
+
+### Added
+
+- **Plain HTML.** [HTML.md](HTML.md) has the markup of over 30 parts for pages that a server writes. They look right with `styles.css` alone, and are real links, fields, `<dialog>` and `<details>`. The optional `html.js` adds what styles cannot do: arrow keys, dropped files, toasts from a server, and dialogs and popovers in older browsers. The class names and the markup in that guide are public from now on, and changes to them are listed here.
+- **Forms:** `SelectField`, `RangeField`, `NumberField`, `CodeField`, `SearchBox`, `Toggle`, `ToggleGroup`, `SegmentedControl`, `Chips`, `Swatches`, `FileDrop`, `FileButton` and `FormErrors`.
+- **Over the page:** `Dialog`, `Popover` and `Toaster`. `toast()` shows a message from any script, and a `cap-toast` event does it from a server. A toast can have an Undo button that posts a form, and can stay until it is closed.
+- **Content:** `Notice`, `List`, `Table`, `Card`, `Section`, `Disclosure`, `EmptyState`, `Pagination`, `LoadMore`, `Breadcrumbs`, `Steps`, `Facts`, `KeyHint`, `ProgressBar`, `ProgressRing` and `Skeleton`.
+- `Mosaic`, a background of squares in eight patterns, or drawn from your own numbers.
+- `DotFigure` and `dotSvg()`, numbers and small charts from dots as one SVG that needs no script.
+- `IconButton`, with a name for screen readers that TypeScript asks for, and `tone="danger"` on `Button`.
+- `RadioGroup` as cards or pictures with `look`, and with `hint`, `error` and `required`.
+- `SlidingTabs` with links, icons and counts. A long row scrolls sideways.
+- `MorphSwitch` with `checked`, `name`, `value`, `hint`, `error` and `side`.
+- `Accordion` items with an icon, a note and a count.
+- `DropMenu` with your own `trigger`, a mark on the current item, and items that post a form.
+- `CommandMenu` with results from a server: `remote`, `loading` and `onQuery`.
+- `AvatarGroup` with a `total`.
+- `styles.min.css`, for a `<link>` to a CDN.
+
+### Changed
+
+- `elements.js` is minified. It has more parts in it and is about 89 KB (gzip).
+
+### Fixed
+
+- `SelectMenu` and the other parts start in the same mode on a page with no theme.
+- The text of an error is easier to read in light mode.
+
 ## 0.1.0-beta.3 (2026-12-29)
 
 ### Added

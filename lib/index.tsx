@@ -30,6 +30,11 @@ export type {
 } from "./mate-core.js";
 export * from "./layout.js";
 export * from "./basics.js";
+export * from "./fields.js";
+export * from "./surfaces.js";
+export * from "./overlays.js";
+export { toast, type ToastOptions } from "./toast.js";
+export { dotSvg, type DotSvgKind, type DotSvgOptions } from "./dots-svg.js";
 export {
   parseColor,
   contrast,

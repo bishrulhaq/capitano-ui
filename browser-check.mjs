@@ -2,6 +2,8 @@
 //   node browser-check.mjs                    Chrome, WebKit (Safari) and Firefox
 //   BROWSERS=chromium node browser-check.mjs  one engine
 //   PORT=5184 node browser-check.mjs          another port, to run engines side by side
+//   ONLY=behaviour node browser-check.mjs     what people do, without the visits
+//   TABS=1 node browser-check.mjs             one tab at a time, for slow machines
 //   A11Y_REPORT=1 node browser-check.mjs      print every accessibility finding
 // Each component must render with no error. In Chrome each one is also
 // audited with axe-core in dark and light mode.
@@ -16,6 +18,7 @@ import { chromium, firefox, webkit } from "playwright";
 import { createServer } from "vite";
 import * as UI from "./package/index.js";
 import { checkBehaviour } from "./tests/behaviour.mjs";
+import { checkForms } from "./tests/behaviour-forms.mjs";
 import { fixtures } from "./tests/fixtures.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -28,6 +31,7 @@ const axe = readFileSync(
 const late = { ReasoningTrace: '[aria-label="Run again"]' };
 const report = !!process.env.A11Y_REPORT;
 const port = Number(process.env.PORT ?? 5183);
+const tabs = Number(process.env.TABS ?? 3);
 
 // Findings that are understood and left as they are. Each one says why, and
 // the run prints how many it skipped, so the list cannot grow unnoticed.
@@ -242,12 +246,6 @@ try {
     const page = await browser.newPage();
     page.setDefaultTimeout(10000);
     await page.setViewportSize({ width: 1100, height: 800 });
-    let errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    page.on(
-      "console",
-      (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)),
-    );
     await page.goto(base);
     await page.waitForSelector("body[data-ready]");
     const names = await page.evaluate(() => window.capNames);
@@ -265,83 +263,114 @@ try {
       assert.deepEqual(problems, [], name + " hydrates in " + engine);
     }
     allTrue(await page.evaluate(behave), engine);
-    await checkBehaviour(page, engine);
+    const second = await browser.newPage({
+      viewport: { width: 1100, height: 800 },
+    });
+    second.setDefaultTimeout(10000);
+    await second.goto(base);
+    await second.waitForSelector("body[data-ready]");
+    await Promise.all([
+      checkBehaviour(page, engine),
+      checkForms(second, engine),
+    ]);
+    await second.close();
     await page.emulateMedia({ reducedMotion: "reduce" });
     allTrue(await page.evaluate(behaveQuiet), engine + ", reduced motion");
     await page.emulateMedia({ reducedMotion: null });
-    for (const name of names) {
-      // Only Chrome runs the audit, so only Chrome needs both modes.
-      for (const mode of engine === "chromium" ? ["dark", "light"] : ["dark"]) {
-        errors = [];
-        await page.goto(base + "?c=" + name + "&mode=" + mode);
-        await page.waitForSelector("body[data-ready]");
-        assert.ok(
-          await page.locator("#root > *").count(),
-          name + " renders something in " + engine,
-        );
-        // Entrance motion ends before the colors are measured.
-        await page.waitForTimeout(250);
-        await page.evaluate(settle);
-        assert.deepEqual(errors, [], name + " logs no error in " + engine);
-        if (engine !== "chromium") continue;
-        // The small css files must style a component like styles.css does.
-        if (mode === "dark") {
-          const whole = await page.evaluate(look);
-          await page.goto(base + "?c=" + name + "&css=split");
-          await page.waitForSelector("body[data-ready]");
-          await page.waitForTimeout(250);
-          await page.evaluate(settle);
-          const split = await page.evaluate(look);
-          const at = split.findIndex((line, n) => line !== whole[n]);
-          if (at >= 0 || split.length !== whole.length)
-            found.push(
-              `${name}: looks different with css/base.css and its own file\n    styles.css: ${whole[at]}\n    split:      ${split[at]}`,
-            );
+    // Every component has a page of its own, so a few tabs share the work.
+    const rest = process.env.ONLY === "behaviour" ? [] : [...names];
+    const visit = async (page) => {
+      let errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on(
+        "console",
+        (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)),
+      );
+      for (let name; (name = rest.shift());) {
+        // Only Chrome runs the audit, so only Chrome needs both modes.
+        for (const mode of engine === "chromium"
+          ? ["dark", "light"]
+          : ["dark"]) {
+          errors = [];
           await page.goto(base + "?c=" + name + "&mode=" + mode);
           await page.waitForSelector("body[data-ready]");
+          assert.ok(
+            await page.locator("#root > *").count(),
+            name + " renders something in " + engine,
+          );
+          // Entrance motion ends before the colors are measured.
           await page.waitForTimeout(250);
           await page.evaluate(settle);
-        }
-        if (late[name]) await page.waitForSelector(late[name]);
-        await page.evaluate(axe);
-        const result = await page.evaluate(() =>
-          window.axe.run(document.getElementById("root"), {
-            runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
-            // One component is a fragment, not a page.
-            rules: { region: { enabled: false } },
-          }),
-        );
-        for (const v of result.violations) {
-          const before = v.nodes.length;
-          v.nodes = v.nodes.filter(
-            (n) =>
-              !known.some(
-                (k) =>
-                  k.rule === v.id &&
-                  (!k.where || k.where.test(name)) &&
-                  (!k.node || k.node.test(n.html)),
-              ),
+          assert.deepEqual(errors, [], name + " logs no error in " + engine);
+          if (engine !== "chromium") continue;
+          // The small css files must style a component like styles.css does.
+          if (mode === "dark") {
+            const whole = await page.evaluate(look);
+            await page.goto(base + "?c=" + name + "&css=split");
+            await page.waitForSelector("body[data-ready]");
+            await page.waitForTimeout(250);
+            await page.evaluate(settle);
+            const split = await page.evaluate(look);
+            const at = split.findIndex((line, n) => line !== whole[n]);
+            if (at >= 0 || split.length !== whole.length)
+              found.push(
+                `${name}: looks different with css/base.css and its own file\n    styles.css: ${whole[at]}\n    split:      ${split[at]}`,
+              );
+            await page.goto(base + "?c=" + name + "&mode=" + mode);
+            await page.waitForSelector("body[data-ready]");
+            await page.waitForTimeout(250);
+            await page.evaluate(settle);
+          }
+          if (late[name]) await page.waitForSelector(late[name]);
+          await page.evaluate(axe);
+          const result = await page.evaluate(() =>
+            window.axe.run(document.getElementById("root"), {
+              runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+              // One component is a fragment, not a page.
+              rules: { region: { enabled: false } },
+            }),
           );
-          skipped += before - v.nodes.length;
-          if (!v.nodes.length) continue;
-          found.push(
-            `${name} (${mode}): ${v.id} (${v.impact}) ${v.help}\n    ` +
-              v.nodes
-                .slice(0, 3)
-                .map((n) => {
-                  const d = n.any[0]?.data;
-                  return (
-                    n.html.replace(/\s+/g, " ").slice(0, 140) +
-                    (d?.contrastRatio
-                      ? ` [${d.fgColor} on ${d.bgColor}, ${d.contrastRatio}:1]`
-                      : "")
-                  );
-                })
-                .join("\n    "),
-          );
+          for (const v of result.violations) {
+            const before = v.nodes.length;
+            v.nodes = v.nodes.filter(
+              (n) =>
+                !known.some(
+                  (k) =>
+                    k.rule === v.id &&
+                    (!k.where || k.where.test(name)) &&
+                    (!k.node || k.node.test(n.html)),
+                ),
+            );
+            skipped += before - v.nodes.length;
+            if (!v.nodes.length) continue;
+            found.push(
+              `${name} (${mode}): ${v.id} (${v.impact}) ${v.help}\n    ` +
+                v.nodes
+                  .slice(0, 3)
+                  .map((n) => {
+                    const d = n.any[0]?.data;
+                    return (
+                      n.html.replace(/\s+/g, " ").slice(0, 140) +
+                      (d?.contrastRatio
+                        ? ` [${d.fgColor} on ${d.bgColor}, ${d.contrastRatio}:1]`
+                        : "")
+                    );
+                  })
+                  .join("\n    "),
+            );
+          }
         }
       }
-    }
+    };
+    await Promise.all(
+      Array.from({ length: tabs }, async () => {
+        const page = await browser.newPage({
+          viewport: { width: 1100, height: 800 },
+        });
+        page.setDefaultTimeout(10000);
+        await visit(page);
+      }),
+    );
     await browser.close();
     console.log("ok   ", engine, count, "components");
   }

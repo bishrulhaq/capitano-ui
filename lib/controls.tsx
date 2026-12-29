@@ -4,11 +4,14 @@ import {
   useState,
   useRef,
   useEffect,
+  useId,
   type ReactNode,
   type CSSProperties,
+  type Ref,
 } from "react";
-import { Volume2, Check } from "./glyphs.js";
+import { Volume2 } from "./glyphs.js";
 import {
+  cleanHref,
   cleanPaint,
   motionProps,
   cleanStyle,
@@ -148,159 +151,212 @@ export function RippleButton({
   );
 }
 
+/**
+ * An on or off setting. It is a real checkbox, so a form sends it and a server
+ * can write it.
+ */
 export function MorphSwitch({
   label,
+  hint,
+  error,
   initial = false,
+  checked,
   onChange,
+  name,
+  value,
+  side = "start",
+  required = false,
+  disabled = false,
   color,
   ...common
 }: CommonProps & {
   color?: string;
   label: string;
+  /** Smaller text under the label. */
+  hint?: string;
+  /** Problem to fix, under the label. */
+  error?: string;
   initial?: boolean;
+  /** Set it to control the switch yourself. */
+  checked?: boolean;
   onChange?: (on: boolean) => void;
+  name?: string;
+  /** What a form sends when it is on. Default "on". */
+  value?: string;
+  /** end puts the words first and the switch at the far side. */
+  side?: "start" | "end";
+  required?: boolean;
+  disabled?: boolean;
 }) {
-  const [on, set] = useInitial(initial);
+  const [own, set] = useInitial(initial);
+  const id = useId();
   return (
-    <button
-      type="button"
+    <label
       {...motionProps(
         "cu-switch",
         common,
         color ? ({ "--cu-accent": color } as CSSProperties) : undefined,
         "blip",
       )}
-      role="switch"
-      aria-checked={on}
-      onClick={() => {
-        set(!on);
-        onChange?.(!on);
-      }}
+      data-side={side === "end" ? "end" : undefined}
+      data-invalid={error ? "" : undefined}
+      data-disabled={disabled ? "" : undefined}
     >
-      <i>{on && <Check size={15} />}</i>
-      {label}
-    </button>
+      <input
+        type="checkbox"
+        role="switch"
+        name={name}
+        value={value}
+        checked={checked ?? own}
+        required={required}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? id : undefined}
+        onChange={(e) => {
+          set(e.target.checked);
+          onChange?.(e.target.checked);
+        }}
+      />
+      <i aria-hidden="true" />
+      <span>
+        {label}
+        {hint && <small>{hint}</small>}
+        {error && <small id={id}>{error}</small>}
+      </span>
+    </label>
   );
 }
 
-export function FlipText({
-  words,
-  direction = "up",
-  stagger = 0.04,
-  autoPlay = 0,
-  ...common
-}: CommonProps & {
-  words: string[];
-  direction?: "up" | "down";
-  stagger?: number;
-  autoPlay?: number;
-}) {
-  const [n, set] = useState(0);
-  useEffect(() => {
-    if (!autoPlay || matchMedia("(prefers-reduced-motion: reduce)").matches)
-      return;
-    const timer = setInterval(() => set((v) => v + 1), autoPlay * 1000);
-    return () => clearInterval(timer);
-  }, [autoPlay]);
-  if (!words.length) return null;
-  return (
-    <button
-      type="button"
-      {...motionProps(
-        "cu-flip",
-        common,
-        direction === "down"
-          ? ({
-              "--cu-flip-y": "-12px",
-              "--cu-flip-x": "-90deg",
-            } as CSSProperties)
-          : undefined,
-      )}
-      onClick={() => set(n + 1)}
-    >
-      {Array.from(words[n % words.length] || "").map((c, i) => (
-        <span
-          key={n + "-" + i}
-          style={cleanStyle({
-            animationDelay: "calc(" + i * stagger + "s / var(--cu-speed, 1))",
-          })}
-        >
-          {c}
-        </span>
-      ))}
-    </button>
-  );
-}
+export type TabItem = {
+  label: string;
+  /** Makes the tab a link, so each view has its own address. */
+  href?: string;
+  icon?: ReactNode;
+  /** A small number after the label. */
+  count?: number;
+};
 
+/**
+ * A row of views to choose from. Items with an href are links in a nav. The
+ * row scrolls sideways when it does not fit.
+ */
 export function SlidingTabs({
   items,
   onChange,
   initial = 0,
   color,
   variant = "pill",
+  label,
   ...common
 }: CommonProps & {
-  items: string[];
+  /** Words, or objects with a label, href, icon and count. */
+  items: (string | TabItem)[];
   onChange?: (index: number) => void;
+  /** The tab that is open, counted from 0. */
   initial?: number;
   color?: string;
   /** pill is a rounded track, glass is see-through, line is an underline. */
   variant?: "pill" | "glass" | "line";
+  /** Names the row for screen readers. */
+  label?: string;
 }) {
   const [chosen, set] = useInitial(initial);
-  const [moves, setMoves] = useState(0);
-  if (!items.length) return null;
+  // Where the marker comes from: the place of the last tab, seen from this one.
+  const [slide, setSlide] = useState({ to: -1, x: 0, width: 1 });
+  const row = useRef<HTMLElement>(null);
+  const list = items
+    .filter((item) => typeof item === "string" || !!item)
+    .map((item) => (typeof item === "object" ? item : { label: item }));
   // The list can get shorter than the tab that was chosen.
-  const n = Math.min(items.length - 1, Math.max(0, Math.round(chosen) || 0));
+  const n = Math.min(list.length - 1, Math.max(0, Math.round(chosen) || 0));
+  // The open tab stays in sight in a row that scrolls. Only the row moves.
+  useEffect(() => {
+    const box = row.current;
+    const tab = box?.children[n] as HTMLElement | undefined;
+    if (box && tab && box.scrollWidth > box.clientWidth)
+      box.scrollLeft = tab.offsetLeft - (box.clientWidth - tab.offsetWidth) / 2;
+  }, [n, list.length]);
+  if (!list.length) return null;
   const go = (i: number) => {
-    const next = (i + items.length) % items.length;
+    const next = (i + list.length) % list.length;
     if (next === n) return;
+    const from = row.current?.children[n] as HTMLElement | undefined;
+    const to = row.current?.children[next] as HTMLElement | undefined;
+    if (from && to)
+      setSlide({
+        to: next,
+        x: from.offsetLeft - to.offsetLeft,
+        width: from.offsetWidth / (to.offsetWidth || 1),
+      });
     set(next);
-    setMoves((m) => m + 1);
     onChange?.(next);
   };
+  const links = list.some((item) => cleanHref(item.href));
+  const Row = links ? "nav" : "div";
   return (
-    <div
+    <Row
       {...motionProps(
         "cu-tabs",
         common,
-        { "--cu-count": items.length, "--cu-i": n } as CSSProperties,
+        {
+          ...(color ? { "--cu-mark": color } : {}),
+          ...(slide.to === n
+            ? {
+                "--cu-slide": slide.x + "px",
+                "--cu-stretch": +slide.width.toFixed(4),
+              }
+            : {}),
+        } as CSSProperties,
         "tick",
       )}
+      ref={row as Ref<HTMLElement & HTMLDivElement>}
       data-variant={variant}
-      role="group"
+      role={links ? undefined : "group"}
+      aria-label={label ?? (links ? "Views" : undefined)}
       onKeyDown={(e) => {
-        if (e.key === "ArrowRight") go(n + 1);
-        else if (e.key === "ArrowLeft") go(n - 1);
-        else return;
+        if (links) return;
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        go(n + step);
         e.preventDefault();
         (
           e.currentTarget.children[
-            ((n + (e.key === "ArrowRight" ? 1 : -1) + items.length) %
-              items.length) +
-              1
+            (n + step + list.length) % list.length
           ] as HTMLElement
         )?.focus();
       }}
     >
-      <i
-        style={cleanStyle({
-          ...(color ? { color } : {}),
-          animationName: moves % 2 ? "cu-tab-squish-b" : "cu-tab-squish",
-        })}
-      />
-      {items.map((x, i) => (
-        <button
-          type="button"
-          key={i}
-          aria-pressed={n === i}
-          tabIndex={n === i ? 0 : -1}
-          onClick={() => go(i)}
-        >
-          {x}
-        </button>
-      ))}
-    </div>
+      {list.map((item, i) => {
+        const link = cleanHref(item.href);
+        const words = (
+          <>
+            {item.icon}
+            {item.label}
+            {!!item.count && item.count > 0 && <small>{item.count}</small>}
+          </>
+        );
+        return link ? (
+          <a
+            key={i}
+            href={link}
+            aria-current={n === i ? "page" : undefined}
+            onClick={() => go(i)}
+          >
+            {words}
+          </a>
+        ) : (
+          <button
+            type="button"
+            key={i}
+            aria-pressed={n === i}
+            tabIndex={links || n === i ? 0 : -1}
+            onClick={() => go(i)}
+          >
+            {words}
+          </button>
+        );
+      })}
+    </Row>
   );
 }
 

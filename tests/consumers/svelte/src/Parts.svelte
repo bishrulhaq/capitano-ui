@@ -117,7 +117,7 @@
     <WaveSlider id="wave" bind:value={wave} /><output id="wave-value">
       {wave}
     </output>
-    <MorphSwitch id="switch" bind:value={on} label="Sound" /><output id="on">
+    <MorphSwitch id="switch" bind:checked={on} label="Sound" /><output id="on">
       {on}
     </output>
     <SelectMenu

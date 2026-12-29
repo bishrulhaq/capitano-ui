@@ -122,6 +122,10 @@ theme.warnings; // contrast adjustments
 - `registerTheme(theme)` puts the theme's CSS in the page once, so `data-cap-theme="name"` works from plain HTML.
 - `theme.css()` returns the CSS as a string, if you would rather ship a stylesheet.
 
+### Light and dark with no theme
+
+With neither `data-cap-mode` nor `data-cap-theme` on the page, parts follow its `color-scheme`. That is light until you set something else, `color-scheme: dark` makes them dark, and `color-scheme: light dark` follows the visitor's system.
+
 ## Built-in themes
 
 `styles.css` includes four themes made with `createTheme`, plus the original look:

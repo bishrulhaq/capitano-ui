@@ -47,6 +47,8 @@ jobs:
         run: node browser-check.mjs
       - name: Custom elements on a plain page
         run: node elements-check.mjs
+      - name: Plain HTML parts
+        run: node html-check.mjs
       - name: Install tests (React, Vue, Svelte, Tailwind)
         run: npm run test:consumers
 
@@ -77,5 +79,7 @@ jobs:
         run: node browser-check.mjs
       - name: Custom elements on a plain page
         run: node elements-check.mjs
+      - name: Plain HTML parts
+        run: node html-check.mjs
       - name: Install tests (React, Vue, Svelte, Tailwind)
         run: npm run test:consumers

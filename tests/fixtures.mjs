@@ -44,5 +44,11 @@ export const fixtures = {
   LiquidLens: { src: pixel, alt: "A sample picture" },
   MorphSwitch: { label: "Sound" },
   RippleButton: { children: "Continue" },
+  Dialog: { trigger: "Open" },
+  FormErrors: {
+    problems: [{ field: "email", message: "Enter an email address" }],
+    focus: false,
+  },
+  IconButton: { label: "Add" },
   SlidingTabs: { items: ["Day", "Week", "Month"] },
 };

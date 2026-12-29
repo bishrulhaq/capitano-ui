@@ -18,7 +18,7 @@
   <a href="https://github.com/bishrulhaq/capitano-ui/issues">Issues</a>
 </p>
 
-Over 100 animated components for chat, agents, dashboards and landing pages, with 320 icons, dot-matrix charts and a theme system. Written in TypeScript, with no runtime dependencies beyond your framework.
+Over 130 animated components for chat, agents, dashboards and landing pages, with 320 icons, dot-matrix charts and a theme system. Written in TypeScript, with no runtime dependencies beyond your framework.
 
 <p align="center">
   <a href="https://github.com/bishrulhaq/capitano-ui"><img src="https://raw.githubusercontent.com/bishrulhaq/capitano-ui/main/docs/images/agents-color.webp" width="61.6%" alt="Agents: three Shipmate avatars, agent steps and thinking signals"></a>
@@ -67,17 +67,19 @@ export function Controls() {
 
 ## What's inside
 
-| Area     | Components                                                                                |
-| -------- | ----------------------------------------------------------------------------------------- |
-| Agents   | `Shipmate`, `AgentSteps`, `ThoughtHalo`, `PixelMind`, `NeuralMesh`, `OrbitTrace` and more |
-| Chat     | `PromptBox`, `StreamMessage`, `ReasoningTrace`, `ToolCall`, `CodeBlock`, `VoiceDots`      |
-| App      | `CommandMenu`, `Modal`, `ToastStack`, `SelectMenu`, `Accordion`, `Tooltip` and more       |
-| Controls | `Button`, `TextField`, `Checkbox`, `FocusDial`, `DialKnob`, `WaveSlider` and more         |
-| Charts   | `DotArea`, `DotBars`, `DotGauge`, `DotRadial`, `DotReadout`, `SegmentRing`                |
-| Glass    | `GlassFolder`, `GlassPlayer`, `GlassWeather`, `GlassDock`, `LiquidToast`                  |
-| Landing  | `BentoGrid`, `Marquee`, `NumberTicker`, `ScrollReveal`, `SpotlightCard` and more          |
-| Canvas   | `AsciiKnot`, `AsciiGlobe`, `DotOrb`, `ThinkingBloom`, `StarWarp`, `AuroraVeil` and more   |
-| Layout   | `Stack`, `Grid`, `Split`, `Box`, `Text`, `Divider`, `Spacer`                              |
+| Area     | Components                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------- |
+| Agents   | `Shipmate`, `AgentSteps`, `ThoughtHalo`, `PixelMind`, `NeuralMesh`, `OrbitTrace` and more   |
+| Chat     | `PromptBox`, `StreamMessage`, `ReasoningTrace`, `ToolCall`, `CodeBlock`, `VoiceDots`        |
+| App      | `CommandMenu`, `Modal`, `ToastStack`, `SelectMenu`, `Accordion`, `Tooltip` and more         |
+| Controls | `Button`, `TextField`, `Checkbox`, `FocusDial`, `DialKnob`, `WaveSlider` and more           |
+| Forms    | `SelectField`, `Chips`, `SegmentedControl`, `FileDrop`, `NumberField`, `CodeField` and more |
+| Content  | `Dialog`, `Popover`, `Notice`, `List`, `Table`, `Pagination`, `Steps`, `Skeleton` and more  |
+| Charts   | `DotArea`, `DotBars`, `DotGauge`, `DotRadial`, `DotReadout`, `SegmentRing`                  |
+| Glass    | `GlassFolder`, `GlassPlayer`, `GlassWeather`, `GlassDock`, `LiquidToast`                    |
+| Landing  | `BentoGrid`, `Marquee`, `NumberTicker`, `ScrollReveal`, `SpotlightCard` and more            |
+| Canvas   | `AsciiKnot`, `AsciiGlobe`, `DotOrb`, `ThinkingBloom`, `StarWarp`, `AuroraVeil` and more     |
+| Layout   | `Stack`, `Grid`, `Split`, `Box`, `Text`, `Divider`, `Spacer`                                |
 
 Supply your own media URLs for `CardStack` and `GlassPlayer`.
 
@@ -133,11 +135,11 @@ Every component is also an HTML tag, so it works in a page from Go, PHP, Python,
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.3/styles.css"
+  href="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.4/styles.min.css"
 />
 <script
   type="module"
-  src="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.3/elements.js"
+  src="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.4/elements.js"
 ></script>
 
 <form method="post" action="/notes">
@@ -151,9 +153,21 @@ Every component is also an HTML tag, so it works in a page from Go, PHP, Python,
 </form>
 ```
 
-You can also copy `styles.css` and `elements.js` from the package to your own server. They need no other file.
+You can also copy `styles.min.css` and `elements.js` from the package to your own server. They need no other file.
 
-Attributes are the props (`confirm-label="Yes"`), with lists as JSON. Callbacks are events: `onSelect` is `cap-select`, with the value in `event.detail`. `elements.js` has every component in it, about 84 KB (gzip). With a bundler, take only what you use: `import "capitano-ui/elements/select-menu"`. The [full guide](https://github.com/bishrulhaq/capitano-ui#plain-html-and-any-server-language) has the details.
+Tags are drawn by a script. When the server should send the finished page, write the parts as HTML with classes. They need the style sheet only:
+
+```html
+<label class="cu-switch">
+  <input type="checkbox" role="switch" name="sound" value="1" checked />
+  <i aria-hidden="true"></i>
+  <span>Sound<small>Plays when a timer ends</small></span>
+</label>
+```
+
+[HTML.md](https://github.com/bishrulhaq/capitano-ui/blob/main/HTML.md) has the markup of every such part, and `html.js` adds arrow keys, dropped files and toasts to them.
+
+Attributes are the props (`confirm-label="Yes"`), with lists as JSON. Callbacks are events: `onSelect` is `cap-select`, with the value in `event.detail`. `elements.js` has every component in it, about 89 KB (gzip). With a bundler, take only what you use: `import "capitano-ui/elements/select-menu"`. The [full guide](https://github.com/bishrulhaq/capitano-ui#plain-html-and-any-server-language) has the details.
 
 ## Theming
 

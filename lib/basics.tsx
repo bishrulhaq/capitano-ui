@@ -10,62 +10,23 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { ChevronDown } from "./glyphs.js";
+import { ChevronDown, Plus } from "./glyphs.js";
+import { cleanAction, cleanHref, cleanSrc } from "./motion.js";
 import {
-  motionProps,
-  cleanHref,
-  cleanSrc,
-  type CommonProps,
-  type SoundName,
-} from "./motion.js";
-
-type BasicProps = CommonProps & {
-  /** Accent color. Leave out to follow the theme. */
-  color?: string;
-};
-
-// Values can arrive from data. A color may not carry a URL or end the
-// declaration, and a picture address must be a plain web or data address.
-const basicColor = (value: unknown) =>
-  typeof value === "string" &&
-  value.length < 80 &&
-  !/url\s*\(|[;{}<>\\]|\/\*/i.test(value)
-    ? value
-    : undefined;
-const basicOne = <T extends string>(
-  value: unknown,
-  list: readonly T[],
-  fallback: T,
-) => (list.includes(value as T) ? (value as T) : fallback);
-const basicNum = (
-  value: unknown,
-  min: number,
-  max: number,
-  fallback: number,
-) =>
-  typeof value === "number" && Number.isFinite(value)
-    ? Math.min(max, Math.max(min, value))
-    : fallback;
-
-function basicProps(
-  base: string,
-  { color, ...common }: BasicProps,
-  extra?: CSSProperties,
-  sound?: SoundName,
-) {
-  const accent = basicColor(color);
-  return motionProps(
-    base,
-    common,
-    { ...(accent ? { "--cu-accent": accent } : {}), ...extra },
-    sound,
-  );
-}
+  basicCount,
+  basicList,
+  basicNum,
+  basicOne,
+  basicProps,
+  type BasicProps,
+} from "./basic.js";
+import { floatKeys, floatRows, floatWith } from "./float.js";
 
 /* ---------------------------------------------------------------- Button */
 
 const buttonVariants = ["solid", "soft", "outline", "ghost"] as const;
 const buttonSizes = ["s", "m", "l"] as const;
+const buttonTones = ["accent", "danger"] as const;
 const buttonTypes = ["button", "submit", "reset"] as const;
 
 /**
@@ -76,6 +37,7 @@ const buttonTypes = ["button", "submit", "reset"] as const;
 export function Button({
   children = "Continue",
   variant,
+  tone,
   size,
   type,
   href,
@@ -88,6 +50,8 @@ export function Button({
 }: BasicProps & {
   children?: ReactNode;
   variant?: "solid" | "soft" | "outline" | "ghost";
+  /** danger is for deleting and other things that cannot be taken back. */
+  tone?: "accent" | "danger";
   size?: "s" | "m" | "l";
   type?: "button" | "submit" | "reset";
   /** Where it leads: https, mail, a phone number, or a path on this site. */
@@ -105,6 +69,8 @@ export function Button({
   const look = basicProps("cu-btn", rest, undefined, "click");
   const shared = {
     "data-variant": basicOne(variant, buttonVariants, "solid"),
+    "data-tone":
+      basicOne(tone, buttonTones, "accent") === "danger" ? "danger" : undefined,
     "data-size": basicOne(size, buttonSizes, "m"),
     "data-full": full ? "" : undefined,
     "aria-busy": loading || undefined,
@@ -152,6 +118,74 @@ export function Button({
   );
 }
 
+/* ------------------------------------------------------------ IconButton */
+
+/**
+ * A square button with only an icon on it. label is its name: screen readers
+ * say it, and it shows as a tip.
+ */
+export function IconButton({
+  label = "More",
+  children,
+  icon = children ?? <Plus />,
+  variant = "ghost",
+  tone,
+  size,
+  type,
+  href,
+  disabled = false,
+  onClick,
+  ...rest
+}: BasicProps & {
+  /** What the button does, in words. */
+  label: string;
+  icon?: ReactNode;
+  /** The same as icon. */
+  children?: ReactNode;
+  variant?: "solid" | "soft" | "outline" | "ghost";
+  tone?: "accent" | "danger";
+  size?: "s" | "m" | "l";
+  type?: "button" | "submit" | "reset";
+  /** Makes it a link: https, mail, a phone number, or a path on this site. */
+  href?: string;
+  disabled?: boolean;
+  onClick?: () => void;
+}) {
+  const link = cleanHref(href);
+  const shared = {
+    ...basicProps("cu-btn", rest, undefined, "click"),
+    "data-icon": "",
+    "data-variant": basicOne(variant, buttonVariants, "ghost"),
+    "data-tone":
+      basicOne(tone, buttonTones, "accent") === "danger" ? "danger" : undefined,
+    "data-size": basicOne(size, buttonSizes, "m"),
+    "aria-label": label,
+    title: label,
+    onClick: () => {
+      if (!disabled) onClick?.();
+    },
+  };
+  const face = <span className="cu-btn-face">{icon}</span>;
+  return link ? (
+    <a
+      {...shared}
+      role={disabled ? "link" : undefined}
+      aria-disabled={disabled || undefined}
+      href={disabled ? undefined : link}
+    >
+      {face}
+    </a>
+  ) : (
+    <button
+      {...shared}
+      type={basicOne(type, buttonTypes, "button")}
+      disabled={disabled}
+    >
+      {face}
+    </button>
+  );
+}
+
 /* ------------------------------------------------------------- TextField */
 
 const fieldTypes = [
@@ -173,7 +207,7 @@ export function TextField({
   value,
   defaultValue = "",
   onChange,
-  placeholder = "you@example.com",
+  placeholder,
   type,
   hint,
   error,
@@ -288,6 +322,123 @@ export function TextField({
   );
 }
 
+/* ----------------------------------------------------------- SelectField */
+
+export type SelectChoice = {
+  value: string;
+  label: string;
+  /** Options with the same group next to each other get it as a heading. */
+  group?: string;
+  disabled?: boolean;
+};
+
+/**
+ * The browser's own select, dressed as a TextField. It opens the list of the
+ * phone or computer it is on. For a list with colors, notes or a search box
+ * use SelectMenu.
+ */
+export function SelectField({
+  label = "Country",
+  options = [
+    { value: "pt", label: "Portugal" },
+    { value: "lk", label: "Sri Lanka" },
+    { value: "jp", label: "Japan" },
+  ],
+  value,
+  defaultValue,
+  onChange,
+  placeholder,
+  hint,
+  error,
+  name,
+  autoComplete,
+  required = false,
+  disabled = false,
+  ...rest
+}: BasicProps & {
+  label?: string;
+  /** Up to 500 options. */
+  options?: SelectChoice[];
+  /** Set it to control the field yourself. */
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  /** A first option that stands for no choice. */
+  placeholder?: string;
+  /** Help text under the field. */
+  hint?: string;
+  /** Problem to fix. Replaces the hint and marks the field invalid. */
+  error?: string;
+  name?: string;
+  autoComplete?: string;
+  required?: boolean;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  const list = basicList<SelectChoice>(options, 500);
+  const [own, setOwn] = useState(
+    defaultValue ?? (placeholder ? "" : (list[0]?.value ?? "")),
+  );
+  const note = error || hint;
+  // Neighbours with the same group sit together.
+  const groups: { name?: string; items: SelectChoice[] }[] = [];
+  for (const option of list) {
+    const last = groups[groups.length - 1];
+    if (last && last.name === option.group) last.items.push(option);
+    else groups.push({ name: option.group, items: [option] });
+  }
+  const draw = (items: SelectChoice[]) =>
+    items.map((option, i) => (
+      <option key={i} value={option.value} disabled={option.disabled}>
+        {option.label}
+      </option>
+    ));
+  return (
+    <div
+      {...basicProps("cu-input", rest)}
+      data-invalid={error ? "" : undefined}
+      data-disabled={disabled ? "" : undefined}
+    >
+      <label htmlFor={id}>
+        {label}
+        {required && <i aria-hidden="true"> *</i>}
+      </label>
+      <div className="cu-input-box">
+        <select
+          id={id}
+          name={name}
+          value={value ?? own}
+          required={required}
+          disabled={disabled}
+          autoComplete={autoComplete}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={note ? id + "n" : undefined}
+          onChange={(e) => {
+            setOwn(e.target.value);
+            onChange?.(e.target.value);
+          }}
+        >
+          {placeholder && <option value="">{placeholder}</option>}
+          {groups.map((group, i) =>
+            group.name ? (
+              <optgroup key={i} label={group.name}>
+                {draw(group.items)}
+              </optgroup>
+            ) : (
+              draw(group.items)
+            ),
+          )}
+        </select>
+      </div>
+      <div className="cu-input-foot" data-empty={note ? undefined : ""}>
+        <span id={id + "n"} aria-live="polite">
+          {note}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------- Checkbox */
 
 /** A checkbox with a drawn tick. mixed shows the in-between state. */
@@ -364,6 +515,10 @@ export type RadioOption = {
   value: string;
   label: string;
   hint?: string;
+  /** Shown in cards, before the words. */
+  icon?: ReactNode;
+  /** Picture address, shown when look is pictures. */
+  image?: string;
   disabled?: boolean;
 };
 
@@ -383,6 +538,10 @@ export function RadioGroup({
   onChange,
   name,
   direction,
+  look,
+  hint,
+  error,
+  required = false,
   disabled = false,
   ...rest
 }: BasicProps & {
@@ -396,16 +555,28 @@ export function RadioGroup({
   onChange?: (value: string) => void;
   name?: string;
   direction?: "down" | "across";
+  /** cards puts each option in a box. pictures shows its image to pick. */
+  look?: "list" | "cards" | "pictures";
+  /** Help text under the options. */
+  hint?: string;
+  /** Problem to fix. Replaces the hint. */
+  error?: string;
+  required?: boolean;
   disabled?: boolean;
 }) {
   const id = useId();
-  const list = Array.isArray(options) ? options.slice(0, 40) : [];
+  const list = basicList<RadioOption>(options, 40);
+  const style = basicOne(look, ["list", "cards", "pictures"], "list");
+  const note = error || hint;
   const [own, setOwn] = useState(defaultValue ?? list[0]?.value);
   const picked = value ?? own;
   return (
     <fieldset
       {...basicProps("cu-radio", rest, undefined, "tick")}
       data-flow={direction === "across" ? "across" : undefined}
+      data-look={style === "list" ? undefined : style}
+      data-invalid={error ? "" : undefined}
+      aria-describedby={note ? id + "n" : undefined}
       disabled={disabled}
     >
       <legend>{label}</legend>
@@ -419,6 +590,7 @@ export function RadioGroup({
             name={name ?? id}
             value={option.value}
             checked={picked === option.value}
+            required={required}
             disabled={option.disabled}
             onChange={() => {
               setOwn(option.value);
@@ -426,12 +598,17 @@ export function RadioGroup({
             }}
           />
           <i aria-hidden="true" />
+          {style === "pictures" && cleanSrc(option.image) && (
+            <img src={cleanSrc(option.image)} alt="" loading="lazy" />
+          )}
+          {style === "cards" && option.icon}
           <span>
             {option.label}
             {option.hint && <small>{option.hint}</small>}
           </span>
         </label>
       ))}
+      {note && <p id={id + "n"}>{note}</p>}
     </fieldset>
   );
 }
@@ -576,6 +753,7 @@ export function AvatarGroup({
     { name: "Raj Patel" },
   ],
   max = 4,
+  total,
   size,
   ...rest
 }: BasicProps & {
@@ -583,12 +761,15 @@ export function AvatarGroup({
   people?: AvatarPerson[];
   /** Most avatars shown before the rest are counted. */
   max?: number;
+  /** How many there really are, when people holds only the first of them. */
+  total?: number;
   /** Width and height of each avatar in pixels. */
   size?: number;
 }) {
   const all = Array.isArray(people) ? people.slice(0, 50) : [];
   const limit = Math.round(basicNum(max, 1, 12, 4));
-  const more = all.length - limit;
+  const everyone = Math.max(all.length, basicCount(total));
+  const more = everyone - Math.min(limit, all.length);
   const side = basicNum(size, 16, 160, 40);
   return (
     <span
@@ -596,7 +777,7 @@ export function AvatarGroup({
         "--av": side + "px",
       } as CSSProperties)}
       role="group"
-      aria-label={all.length + " people"}
+      aria-label={everyone + " people"}
     >
       {all.slice(0, limit).map((person, i) => (
         <Avatar key={i} name={person.name} src={person.src} size={side} />
@@ -628,6 +809,17 @@ export type MenuItem = {
   disabled?: boolean;
   /** Draws a line above this item. */
   divide?: boolean;
+  /** Marks the choice that is in force now. */
+  current?: boolean;
+  /**
+   * Makes the row send a form to this address when it is picked, for signing
+   * out or deleting. It is a real form, so the server needs no script for it.
+   */
+  action?: string;
+  /** How that form is sent. Default post. */
+  method?: "get" | "post";
+  /** Sent with that form, such as an id or a token. */
+  fields?: Record<string, string>;
   onSelect?: () => void;
 };
 
@@ -645,6 +837,7 @@ export function DropMenu({
     { label: "Archive", disabled: true },
     { label: "Delete", danger: true, divide: true },
   ],
+  trigger,
   align,
   onSelect,
   disabled = false,
@@ -652,6 +845,8 @@ export function DropMenu({
 }: BasicProps & {
   /** Text on the button. */
   label?: string;
+  /** Shown on the button in place of the text, which stays its name. */
+  trigger?: ReactNode;
   /** Up to 40 actions. */
   items?: MenuItem[];
   /** Which edge of the button the list lines up with. */
@@ -667,13 +862,7 @@ export function DropMenu({
   // Pressing the button closes an open menu before the click arrives, so the
   // click must not open it again.
   const wasOpen = useRef(false);
-  const list = Array.isArray(items) ? items.slice(0, 40) : [];
-  const rows = () =>
-    Array.from(
-      box.current?.querySelectorAll<HTMLElement>(
-        '[role="menuitem"]:not(:disabled)',
-      ) ?? [],
-    );
+  const list = basicList<MenuItem>(items, 40);
   // Not onToggle, which React 18 only knows on <details>.
   useEffect(() => {
     const el = box.current!;
@@ -683,31 +872,12 @@ export function DropMenu({
     return () => el.removeEventListener("toggle", toggled);
   }, []);
   useEffect(() => {
-    if (!open) return;
-    function place() {
-      const el = box.current,
-        at = button.current?.getBoundingClientRect();
-      if (!el || !at) return;
-      const left = align === "end" ? at.right - el.offsetWidth : at.left;
-      el.style.left =
-        Math.max(8, Math.min(left, innerWidth - el.offsetWidth - 8)) + "px";
-      const below = at.bottom + 6;
-      el.style.top =
-        (below + el.offsetHeight > innerHeight
-          ? Math.max(8, at.top - el.offsetHeight - 6)
-          : below) + "px";
-    }
-    place();
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    return () => {
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-    };
+    if (!open || !box.current || !button.current) return;
+    return floatWith(box.current, button.current, align === "end");
   }, [open, align]);
   // After the list has its place, so the focus does not scroll the page.
   useEffect(() => {
-    if (open) rows()[0]?.focus();
+    if (open) floatRows(box.current)[0]?.focus();
   }, [open]);
   return (
     <span {...basicProps("cu-menu", rest, undefined, "tick")}>
@@ -718,6 +888,9 @@ export function DropMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
+        aria-label={trigger ? label : undefined}
+        title={trigger ? label : undefined}
+        data-custom={trigger ? "" : undefined}
         disabled={disabled}
         onPointerDown={() => (wasOpen.current = open)}
         onClick={(e) => {
@@ -731,8 +904,12 @@ export function DropMenu({
           }
         }}
       >
-        {label}
-        <ChevronDown size={15} />
+        {trigger ?? (
+          <>
+            {label}
+            <ChevronDown size={15} />
+          </>
+        )}
       </button>
       <div
         ref={box}
@@ -741,30 +918,8 @@ export function DropMenu({
         role="menu"
         aria-label={label}
         className="cu-menu-list"
-        onKeyDown={(e) => {
-          const all = rows();
-          const at = all.indexOf(document.activeElement as HTMLElement);
-          let next = -1;
-          if (e.key === "ArrowDown") next = (at + 1) % all.length;
-          else if (e.key === "ArrowUp") next = at < 1 ? all.length - 1 : at - 1;
-          else if (e.key === "Home") next = 0;
-          else if (e.key === "End") next = all.length - 1;
-          else if (e.key === "Tab") box.current?.hidePopover();
-          else if (e.key.length === 1 && /\S/.test(e.key)) {
-            const letter = e.key.toLowerCase();
-            const order = [...all.slice(at + 1), ...all.slice(0, at + 1)];
-            next = all.indexOf(
-              order.find((row) =>
-                (row.textContent ?? "").trim().toLowerCase().startsWith(letter),
-              ) as HTMLElement,
-            );
-          }
-          if (next < 0 || !all[next]) return;
-          // The menu used this key, so page shortcuts must not act on it too.
-          e.preventDefault();
-          e.stopPropagation();
-          all[next].focus();
-        }}
+        data-live=""
+        onKeyDown={(e) => floatKeys(e.currentTarget, e)}
       >
         {list.map((item, index) => {
           const link = item.disabled ? undefined : cleanHref(item.href);
@@ -773,6 +928,7 @@ export function DropMenu({
             tabIndex: -1,
             "data-danger": item.danger ? "" : undefined,
             "data-divide": item.divide ? "" : undefined,
+            "aria-current": item.current ? true : undefined,
             onClick: () => {
               box.current?.hidePopover();
               button.current?.focus();
@@ -787,10 +943,30 @@ export function DropMenu({
               {item.hint && <small>{item.hint}</small>}
             </>
           );
+          const action = cleanAction(item.action);
           return link ? (
             <a key={index} href={link} {...row}>
               {words}
             </a>
+          ) : action && !item.disabled ? (
+            <form
+              key={index}
+              role="none"
+              action={action}
+              method={item.method === "get" ? "get" : "post"}
+            >
+              {Object.entries(item.fields ?? {}).map(([name, value]) => (
+                <input
+                  key={name}
+                  type="hidden"
+                  name={name}
+                  value={String(value)}
+                />
+              ))}
+              <button type="submit" {...row}>
+                {words}
+              </button>
+            </form>
           ) : (
             <button key={index} type="button" disabled={item.disabled} {...row}>
               {words}

@@ -20,6 +20,75 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* A small round button with a cross on it, drawn here so that plain HTML needs
+   no picture for it. */
+.cu-close {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+.cu-close::before,
+.cu-close::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 13px;
+  height: 1.7px;
+  border-radius: 2px;
+  background: currentColor;
+  rotate: 45deg;
+}
+.cu-close::after {
+  rotate: -45deg;
+}
+.cu-close:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.cu-close:focus-visible {
+  outline: 2px solid var(--cu-accent, var(--cap-accent));
+  outline-offset: 1px;
+}
+/* A title with a note, and actions at the far side. Dialogs, cards and
+   sections start with one. */
+.cu-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.cu-head > :first-child {
+  flex: 1 1 0;
+  min-width: min(100%, 160px);
+}
+.cu-head :is(h1, h2, h3, h4) {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.cu-head p {
+  margin: 2px 0 0;
+  color: color-mix(in srgb, currentColor 68%, transparent);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.cu-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 /* Icons inside other components are drawn with this class too. */
 .cu-capicon {
   flex: none;
@@ -465,40 +534,129 @@
 }
 /* component: MorphSwitch */
 .cu-switch {
-  display: flex;
+  --b-accent: var(--cu-accent, var(--cap-accent, #ff6028));
+  position: relative;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The real checkbox lies over the drawing, invisible, so it keeps focus,
+   forms and screen readers. */
+.cu-switch input {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  width: 50px;
+  height: 29px;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
 }
 .cu-switch i {
-  display: block;
   position: relative;
-  width: 54px;
-  background: #8887;
-  height: 31px;
+  flex: none;
+  width: 50px;
+  height: 29px;
   border-radius: 30px;
-  transition: calc(0.3s / var(--cu-speed, 1));
+  background: color-mix(in srgb, currentColor 32%, transparent);
+  transition: background calc(0.3s / var(--cu-speed, 1));
 }
-.cu-switch i:before {
+.cu-switch i::before {
   content: "";
   position: absolute;
-  background: white;
-  inset: 4px auto 4px 4px;
-  width: 23px;
+  inset-block: 4px;
+  inset-inline-start: 4px;
+  width: 21px;
   border-radius: 30px;
-  transition: calc(0.3s / var(--cu-speed, 1));
+  background: #fff;
   box-shadow: 0 2px 3px #0004;
+  transition:
+    inset-inline-start calc(0.3s / var(--cu-speed, 1))
+      cubic-bezier(0.3, 1.4, 0.5, 1),
+    width calc(0.2s / var(--cu-speed, 1));
 }
-.cu-switch[aria-checked="true"] i {
-  background: var(--cu-accent, var(--cap-accent, #ff6028));
-}
-.cu-switch[aria-checked="true"] i:before {
-  left: 27px;
-}
-.cu-switch svg {
+/* The tick, in the room that the knob left. */
+.cu-switch i::after {
+  content: "";
   position: absolute;
-  left: 8px;
+  inset-inline-start: 11px;
   top: 8px;
-  color: white;
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  opacity: 0;
+  rotate: 45deg;
+  transition: opacity calc(0.2s / var(--cu-speed, 1));
+}
+.cu-switch input:checked + i {
+  background: var(--b-accent);
+}
+.cu-switch input:checked + i::before {
+  inset-inline-start: 25px;
+}
+.cu-switch input:checked + i::after {
+  opacity: 1;
+}
+.cu-switch:active input:enabled + i::before {
+  width: 25px;
+}
+.cu-switch:active input:checked:enabled + i::before {
+  inset-inline-start: 21px;
+}
+.cu-switch input:focus-visible + i {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+.cu-switch span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cu-switch small {
+  color: color-mix(in srgb, currentColor 68%, transparent);
+  font-size: 12.5px;
+}
+.cu-switch[data-side="end"] {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cu-switch[data-side="end"] input {
+  inset-inline: auto 0;
+}
+.cu-switch[data-invalid] i {
+  outline: 2px solid var(--cap-danger, #e5484d);
+  outline-offset: 1px;
+}
+.cu-switch[data-invalid] small:last-child {
+  color: color-mix(in srgb, var(--cap-danger, #e5484d) 72%, currentColor);
+}
+.cu-switch[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  .cu-switch i {
+    border: 1px solid;
+  }
+  .cu-switch i::before {
+    background: ButtonText;
+  }
+  .cu-switch input:checked + i {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }
 /* component: FlipText */
 .cu-flip {
@@ -520,109 +678,137 @@
 }
 /* component: SlidingTabs */
 .cu-tabs {
-  /* Equal columns, so the marker always lines up with its tab. */
+  --cu-tab: var(--cu-mark, var(--cap-fg));
   display: grid;
-  grid-auto-columns: 1fr;
+  /* Equal columns while there is room. When there is none, the row scrolls. */
+  grid-auto-columns: minmax(max-content, 1fr);
   grid-auto-flow: column;
   position: relative;
-  width: min(90%, 290px);
-  min-width: min-content;
+  width: fit-content;
+  min-width: min(90%, 290px);
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
   padding: 4px;
   border-radius: 999px;
   background: color-mix(in srgb, currentColor 9%, transparent);
   box-shadow:
-    inset 0 1px 3px #0003,
-    0 0 0 1px color-mix(in srgb, currentColor 9%, transparent);
+    inset 0 1px 3px var(--cap-sheen, #0003),
+    inset 0 0 0 1px
+      var(--cap-edge, color-mix(in srgb, currentColor 9%, transparent));
+  font-family: var(--cap-font, inherit);
 }
-.cu-tabs i {
-  position: absolute;
-  inset: 4px auto 4px 4px;
-  width: calc((100% - 8px) / var(--cu-count));
-  translate: calc(var(--cu-i) * 100%) 0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #fff6, #fff0 55%), currentColor;
-  box-shadow:
-    inset 0 1px 0 #fff8,
-    0 4px 12px #0004,
-    0 1px 2px #0003;
-  transition: translate calc(0.45s / var(--cu-speed, 1))
-    cubic-bezier(0.3, 1.25, 0.4, 1);
-  animation: cu-tab-squish calc(0.45s / var(--cu-speed, 1))
-    cubic-bezier(0.3, 1.25, 0.4, 1);
-}
-.cu-tabs button {
+.cu-tabs > :is(a, button) {
   position: relative;
-  padding: 9px 0;
+  z-index: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
   border-radius: 999px;
+  color: inherit;
   font-size: 13.5px;
   font-weight: 560;
   letter-spacing: -0.01em;
-  opacity: 0.74;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: 0.78;
   transition:
     opacity calc(0.25s / var(--cu-speed, 1)),
     color calc(0.25s / var(--cu-speed, 1));
 }
-.cu-tabs button:hover {
-  opacity: 0.92;
+.cu-tabs > :is(a, button) :is(svg, img) {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
 }
-.cu-tabs button:focus-visible {
-  outline: 2px solid currentColor;
+.cu-tabs small {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.cu-tabs > :is(a, button):hover {
+  opacity: 0.94;
+}
+.cu-tabs > :is(a, button):focus-visible {
+  outline: 2px solid var(--cu-accent, var(--cap-accent));
   outline-offset: -2px;
 }
-.cu-tabs [aria-pressed="true"] {
+/* The marker belongs to the open tab, so a server can write it. After a click
+   it slides there from the last one: --cu-slide and --cu-stretch say from
+   where. */
+.cu-tabs
+  > :is([aria-current]:not([aria-current="false"]), [aria-pressed="true"]) {
   opacity: 1;
-  color: var(--cu-inverse, #171717);
+  color: var(--cu-inverse, var(--cap-bg));
 }
-[data-cap-mode] .cu-tabs,
-.cu-tabs[data-cap-mode] {
-  color: var(--cap-fg);
-  --cu-inverse: var(--cap-bg);
+.cu-tabs
+  > :is(
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"]
+  )::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #fff6, #fff0 55%), var(--cu-tab);
+  box-shadow:
+    inset 0 1px 0 var(--cap-sheen, #fff8),
+    0 1px 3px #0003;
+  transform-origin: left;
+  animation: cu-tab-slide calc(0.45s / var(--cu-speed, 1))
+    cubic-bezier(0.3, 1.25, 0.4, 1);
 }
 .cu-tabs[data-variant="glass"] {
   background: color-mix(in srgb, currentColor 8%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.5);
   backdrop-filter: blur(14px) saturate(1.5);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, currentColor 25%, transparent),
-    0 0 0 1px color-mix(in srgb, currentColor 16%, transparent),
-    0 10px 28px #0002;
+    inset 0 1px 0
+      var(--cap-sheen, color-mix(in srgb, currentColor 25%, transparent)),
+    inset 0 0 0 1px
+      var(--cap-edge, color-mix(in srgb, currentColor 16%, transparent));
 }
-.cu-tabs[data-variant="glass"] i {
+.cu-tabs[data-variant="glass"] > *::before {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, currentColor 80%, transparent),
-    color-mix(in srgb, currentColor 50%, transparent)
+    color-mix(in srgb, var(--cu-tab) 94%, transparent),
+    color-mix(in srgb, var(--cu-tab) 78%, transparent)
   );
-  mix-blend-mode: normal;
 }
 .cu-tabs[data-variant="line"] {
   padding: 0;
   border-radius: 0;
   background: none;
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, currentColor 20%, transparent);
+  box-shadow: inset 0 -1px 0
+    var(--cap-edge, color-mix(in srgb, currentColor 20%, transparent));
 }
-.cu-tabs[data-variant="line"] i {
-  inset: auto auto 0 0;
-  height: 2px;
-  width: calc(100% / var(--cu-count));
-  border-radius: 2px;
-  background: currentColor;
-  box-shadow: 0 0 12px currentColor;
-}
-.cu-tabs[data-variant="line"] button {
+.cu-tabs[data-variant="line"] > * {
   border-radius: 0;
-}
-.cu-tabs[data-variant="line"] [aria-pressed="true"] {
   color: inherit;
 }
-@keyframes cu-tab-squish {
-  35% {
-    scale: 1.12 0.94;
+.cu-tabs[data-variant="line"] > *::before {
+  inset: auto 0 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cu-mark, currentColor);
+  box-shadow: none;
+}
+@keyframes cu-tab-slide {
+  from {
+    translate: var(--cu-slide, 0) 0;
+    scale: var(--cu-stretch, 1) 1;
   }
 }
-@keyframes cu-tab-squish-b {
-  35% {
-    scale: 1.12 0.94;
+@media (forced-colors: active) {
+  .cu-tabs > [aria-current]:not([aria-current="false"]),
+  .cu-tabs > [aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 /* component: motion */
@@ -1564,6 +1750,33 @@ button:hover > .cu-glyph[data-animate][data-trigger="hover"] > span {
   --cap-line: #00000016;
   --cap-soft: #0000000b;
   --cap-shadow: 0 16px 36px #1b15381f;
+}
+/* What a browser draws itself inside a field, such as the list of a select and
+   the track of a range, is dark or light with the rest. With no mode or theme
+   there is no value, and it follows the page. */
+[data-cap-mode="dark"],
+[data-cap-theme]:not([data-cap-mode]) {
+  --cu-scheme: dark;
+}
+[data-cap-mode="light"] {
+  --cu-scheme: light;
+}
+:where([class^="cu-"] :is(input, select, textarea, progress)) {
+  color-scheme: var(--cu-scheme);
+}
+/* With no mode and no theme set, the colors follow the color-scheme of the
+   page, as its own fields and buttons do. That is light until the page says
+   something else. */
+@supports (color: light-dark(#000, #fff)) {
+  :root:where(:not([data-cap-mode], [data-cap-theme])) {
+    --cap-bg: light-dark(#f3f2f6, #0b0b10);
+    --cap-surface: light-dark(#ffffff, #141418);
+    --cap-fg: light-dark(#1b1b20, #f5f5f7);
+    --cap-muted: light-dark(#696974, #a2a2ad);
+    --cap-line: light-dark(#00000016, #ffffff1c);
+    --cap-soft: light-dark(#0000000b, #ffffff10);
+    --cap-shadow: 0 16px 36px light-dark(#1b15381f, #0000003d);
+  }
 }
 .cu-panel[data-tone="glass"] {
   --cap-fg: #fff;
@@ -2724,6 +2937,21 @@ cap-modal:not(:defined) {
   border: 1px solid var(--p-line);
   color: var(--p-muted);
 }
+.cu-command [role="option"] span small {
+  padding: 0;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Plain HTML has no sliding marker, so the row marks itself. */
+.cu-command [role="listbox"]:not(:has(> i)) [aria-selected="true"] {
+  border-radius: 10px;
+  background: var(--p-soft);
+  box-shadow: inset 3px 0 var(--p-accent);
+}
+.cu-command [role="listbox"][aria-busy="true"] {
+  opacity: 0.6;
+}
 .cu-command [role="listbox"] > span {
   display: block;
   padding: 16px 10px;
@@ -2852,11 +3080,21 @@ cap-modal:not(:defined) {
 .cu-accordion button span {
   flex: 1;
 }
-.cu-accordion button svg {
+.cu-accordion button small {
+  display: block;
+  font-weight: 400;
+}
+.cu-accordion button em {
+  color: var(--p-muted);
+  font-size: 12px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.cu-accordion button svg:last-child {
   transition: rotate calc(0.35s / var(--cu-speed, 1))
     cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.cu-accordion [aria-expanded="true"] svg {
+.cu-accordion [aria-expanded="true"] svg:last-child {
   rotate: 135deg;
 }
 .cu-accordion .cu-fold > div > div {
@@ -6157,6 +6395,11 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
 a.cu-btn {
   text-decoration: none;
 }
+/* A darker red under white words, so they can be read. */
+.cu-btn[data-tone="danger"] {
+  --b-accent: color-mix(in srgb, var(--cap-danger, #e5484d) 82%, #000);
+  color: #fff;
+}
 .cu-btn[data-size="s"] {
   min-height: 32px;
   padding: 0 12px;
@@ -6167,6 +6410,19 @@ a.cu-btn {
   padding: 0 24px;
   font-size: 15px;
 }
+/* Only an icon. The button needs an aria-label. */
+.cu-btn[data-icon] {
+  flex: none;
+  vertical-align: middle;
+  width: 40px;
+  padding: 0;
+}
+.cu-btn[data-icon][data-size="s"] {
+  width: 32px;
+}
+.cu-btn[data-icon][data-size="l"] {
+  width: 48px;
+}
 .cu-btn[data-full] {
   display: flex;
   width: 100%;
@@ -6175,6 +6431,9 @@ a.cu-btn {
   color: inherit;
   background: none;
   box-shadow: none;
+}
+.cu-btn[data-tone="danger"]:not([data-variant="solid"]) {
+  color: color-mix(in srgb, var(--cap-danger, #e5484d) 72%, currentColor);
 }
 .cu-btn[data-variant="soft"] {
   border-color: var(
@@ -6223,6 +6482,10 @@ a.cu-btn {
 .cu-btn-face svg {
   width: 1.15em;
   height: 1.15em;
+}
+.cu-btn[data-icon] svg {
+  width: 1.35em;
+  height: 1.35em;
 }
 .cu-btn[aria-busy="true"] {
   cursor: progress;
@@ -6286,7 +6549,7 @@ a.cu-btn {
   font-weight: 550;
 }
 .cu-input > label i {
-  color: var(--b-danger);
+  color: color-mix(in srgb, var(--b-danger) 72%, currentColor);
   font-style: normal;
 }
 .cu-input-box {
@@ -6353,8 +6616,11 @@ a.cu-btn {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: color-mix(in srgb, currentColor 64%, transparent);
   font-size: 12.5px;
+}
+/* On the texts themselves, so an error mixes its red with the full color. */
+.cu-input-foot > * {
+  color: color-mix(in srgb, currentColor 64%, transparent);
 }
 /* Kept while empty, so a screen reader hears an error that appears later. */
 .cu-input-foot[data-empty] {
@@ -6367,10 +6633,47 @@ a.cu-btn {
   font-variant-numeric: tabular-nums;
 }
 .cu-input[data-invalid] .cu-input-foot span {
-  color: var(--b-danger);
+  color: color-mix(in srgb, var(--b-danger) 72%, currentColor);
 }
 .cu-input[data-disabled] {
   opacity: 0.55;
+}
+/* component: SelectField */
+.cu-input select {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 22px 10px 0;
+  border: 0;
+  outline: none;
+  color: inherit;
+  background: none;
+  font: inherit;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+.cu-input select:dir(rtl) {
+  padding: 10px 0 10px 22px;
+}
+/* The list opens on a surface of its own, in the colors of the theme. */
+.cu-input select :is(option, optgroup) {
+  color: var(--cap-fg);
+  background: var(--cap-surface);
+}
+.cu-input-box:has(> select)::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -4px 3px 0 -21px;
+  margin-inline: -21px 3px;
+  border: solid;
+  border-width: 0 1.7px 1.7px 0;
+  opacity: 0.7;
+  rotate: 45deg;
+  pointer-events: none;
 }
 /* component: Checkbox */
 .cu-check {
@@ -6548,6 +6851,79 @@ a.cu-btn {
 .cu-radio label[data-disabled] {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.cu-radio > p {
+  margin: 0;
+  color: color-mix(in srgb, currentColor 68%, transparent);
+  font-size: 12.5px;
+}
+.cu-radio[data-invalid] > p {
+  color: color-mix(in srgb, var(--cap-danger, #e5484d) 72%, currentColor);
+}
+/* Cards: a box for each option. */
+.cu-radio[data-look="cards"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+.cu-radio:is([data-look="cards"], [data-look="pictures"]) > :is(legend, p) {
+  grid-column: 1 / -1;
+}
+.cu-radio[data-look="cards"] label {
+  padding: 14px;
+  border: 1px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 16%, transparent));
+  border-radius: calc(14px * var(--cap-radius-scale, 1));
+  background: var(--cap-fill, color-mix(in srgb, currentColor 5%, transparent));
+  transition:
+    background calc(0.2s / var(--cu-speed, 1)),
+    border-color calc(0.2s / var(--cu-speed, 1));
+}
+.cu-radio[data-look="cards"] input {
+  inset-inline-start: 14px;
+  top: 14px;
+}
+.cu-radio[data-look="cards"] label > :is(svg, img) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.cu-radio[data-look="cards"] label:hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.cu-radio[data-look="cards"] label:has(:checked) {
+  border-color: var(--cap-edge, var(--b-accent));
+  background: color-mix(in srgb, var(--b-accent) 14%, transparent);
+}
+/* Pictures: the image is the option, and the circle sits in its corner. */
+.cu-radio[data-look="pictures"] {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+.cu-radio[data-look="pictures"] label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  font-size: 13px;
+}
+.cu-radio[data-look="pictures"] :is(input, i) {
+  position: absolute;
+  inset-inline-start: 7px;
+  top: 7px;
+}
+.cu-radio[data-look="pictures"] i {
+  border-color: #fff;
+  background: #0006;
+}
+.cu-radio[data-look="pictures"] input:checked + i {
+  background: #fff;
+}
+.cu-radio[data-look="pictures"] label > :is(img, svg) {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: calc(12px * var(--cap-radius-scale, 1));
+  object-fit: cover;
+}
+.cu-radio[data-look="pictures"] label:has(:checked) > :is(img, svg) {
+  outline: 3px solid var(--b-accent);
+  outline-offset: 2px;
 }
 /* component: Badge */
 .cu-badge {
@@ -6802,6 +7178,41 @@ a.cu-btn {
   -webkit-backdrop-filter: blur(22px) saturate(1.7);
   backdrop-filter: blur(22px) saturate(1.7);
 }
+/* A form that a row sends is not a box of its own. */
+.cu-menu-list form {
+  display: contents;
+}
+.cu-menu-trigger[data-custom] {
+  padding: 0 10px;
+}
+/* Plain HTML: new browsers put the list at its button by themselves, and
+   html.js does it in the others. */
+@supports (position-area: block-end) {
+  .cu-menu-list:not([data-live]) {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    margin: 6px 0;
+  }
+}
+.cu-menu-trigger:has(+ .cu-menu-list:popover-open) svg {
+  rotate: 180deg;
+}
+.cu-menu-list [aria-current="true"] {
+  font-weight: 600;
+}
+.cu-menu-list [aria-current="true"]::after {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 9px;
+  margin-inline-end: 4px;
+  border: solid;
+  border-width: 0 1.7px 1.7px 0;
+  rotate: 45deg;
+}
 .cu-menu-list:popover-open {
   animation: cu-menu-in calc(0.2s / var(--cu-speed, 1))
     cubic-bezier(0.2, 0.9, 0.3, 1.2);
@@ -6836,7 +7247,7 @@ a.cu-btn {
   outline: none;
 }
 .cu-menu-list [role="menuitem"][data-danger] {
-  color: var(--cap-danger, #e5484d);
+  color: color-mix(in srgb, var(--cap-danger, #e5484d) 72%, currentColor);
 }
 .cu-menu-list [role="menuitem"][data-divide] {
   margin-top: 6px;
@@ -7279,4 +7690,2227 @@ a.cu-btn {
   from {
     transform: scale(0);
   }
+}
+/* component: IconButton */
+/* Its styles live with Button, as plain HTML uses the same class. */
+/* component: RangeField */
+.cu-range {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 12px;
+  width: min(100%, 320px);
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  text-align: start;
+}
+.cu-range label {
+  font-weight: 550;
+}
+.cu-range output {
+  color: color-mix(in srgb, currentColor 68%, transparent);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.cu-range input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  accent-color: var(--b-accent);
+  /* Chrome turns the track white when the color is too dim on dark. */
+  accent-color: light-dark(
+    var(--b-accent),
+    color-mix(in srgb, var(--b-accent) 78%, #fff)
+  );
+  cursor: pointer;
+}
+.cu-range input:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.cu-range[data-disabled] {
+  opacity: 0.5;
+}
+/* component: Toggle */
+.cu-toggle {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 14%, transparent));
+  border-radius: 999px;
+  color: inherit;
+  background: var(--cap-fill, color-mix(in srgb, currentColor 7%, transparent));
+  font-family: var(--cap-font, inherit);
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.2;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    scale calc(0.15s / var(--cu-speed, 1)),
+    background calc(0.2s / var(--cu-speed, 1));
+}
+.cu-toggles .cu-toggle,
+button.cu-toggle {
+  padding: 0 13px;
+}
+.cu-toggle > span {
+  display: inline-flex;
+}
+.cu-toggle svg {
+  width: 1.25em;
+  height: 1.25em;
+}
+.cu-toggle small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.cu-toggle:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.cu-toggle:active {
+  scale: 0.96;
+}
+.cu-toggle[data-quiet] {
+  border-color: transparent;
+  background: none;
+}
+.cu-toggle[data-quiet]:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.cu-toggle[aria-pressed="true"] {
+  border-color: transparent;
+  color: var(--cap-on-accent);
+  background: var(--b-accent);
+}
+.cu-toggle:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+.cu-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  .cu-toggle[aria-pressed="true"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+}
+/* component: ToggleGroup */
+.cu-toggles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 24px;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.cu-toggles[data-loose] {
+  gap: 8px;
+  padding: 0;
+  background: none;
+}
+/* component: Chips */
+.cu-chips {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 13.5px;
+  text-align: start;
+}
+.cu-chips > legend:not(.cu-said) {
+  float: left;
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 550;
+}
+.cu-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  transition: background calc(0.2s / var(--cu-speed, 1));
+}
+.cu-chip:has(:is(a, label):not(.cu-close):hover) {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.cu-chip label {
+  display: inline-flex;
+  min-width: 0;
+  cursor: pointer;
+}
+/* The real field covers its chip, invisible. */
+.cu-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.cu-chip > :is(a:not(.cu-close), span),
+.cu-chip label > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: inherit;
+  color: inherit;
+  font-weight: 540;
+  line-height: 1.2;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.cu-chip label > span {
+  border-radius: 999px;
+}
+.cu-chip i {
+  display: inline-flex;
+  flex: none;
+  font-style: normal;
+}
+.cu-chip svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.cu-chip small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.cu-chip > .cu-close {
+  z-index: 1;
+  min-height: 0;
+  margin-inline: -10px 4px;
+  padding: 0;
+  scale: 0.9;
+}
+.cu-chip:has(input:checked, [aria-current]:not([aria-current="false"])) {
+  color: var(--cap-on-accent);
+  background: var(--b-accent);
+}
+.cu-chip:has(:is(input, a:not(.cu-close)):focus-visible) {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+.cu-chip a:focus-visible:not(.cu-close) {
+  outline: none;
+}
+.cu-chips:disabled,
+.cu-chip:has(input:disabled) {
+  opacity: 0.5;
+}
+.cu-chips:disabled label,
+.cu-chip input:disabled {
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  .cu-chip {
+    border: 1px solid;
+  }
+  .cu-chip:has(input:checked) {
+    outline: 2px solid Highlight;
+  }
+}
+/* component: SegmentedControl */
+.cu-segments {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 13.5px;
+  text-align: start;
+}
+.cu-segments > legend:not(.cu-said) {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 550;
+}
+.cu-segments > div {
+  display: inline-flex;
+  gap: 2px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.cu-segments[data-full] > div {
+  display: flex;
+}
+.cu-segments label {
+  position: relative;
+  display: flex;
+  flex: none;
+  cursor: pointer;
+}
+.cu-segments[data-full] label {
+  flex: 1 0 auto;
+}
+.cu-segments input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.cu-segments label > span {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 15px;
+  border-radius: 999px;
+  font-weight: 550;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0.78;
+  transition:
+    background calc(0.25s / var(--cu-speed, 1)),
+    color calc(0.25s / var(--cu-speed, 1));
+}
+.cu-segments svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.cu-segments small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.cu-segments label:hover > span {
+  opacity: 0.94;
+}
+.cu-segments input:checked + span {
+  color: var(--cap-fg);
+  background: var(--cap-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--cap-edge, var(--cap-line)),
+    0 1px 4px #0002;
+  opacity: 1;
+}
+.cu-segments input:focus-visible + span {
+  outline: 2px solid var(--b-accent);
+  outline-offset: -2px;
+}
+.cu-segments:disabled,
+.cu-segments input:disabled + span {
+  opacity: 0.45;
+}
+@media (forced-colors: active) {
+  .cu-segments input:checked + span {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+/* component: SearchBox */
+.cu-search {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(100%, 360px);
+  margin: 0;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+}
+/* A magnifier made of a circle and a line. */
+.cu-search::before,
+.cu-search::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.65;
+}
+.cu-search::before {
+  inset-inline-start: 15px;
+  top: calc(50% - 7px);
+  width: 11px;
+  height: 11px;
+  border: 1.7px solid;
+  border-radius: 50%;
+}
+.cu-search::after {
+  inset-inline-start: 24px;
+  top: calc(50% + 4px);
+  width: 6px;
+  height: 1.7px;
+  border-radius: 2px;
+  background: currentColor;
+  rotate: 45deg;
+}
+.cu-search:dir(rtl)::after {
+  rotate: -45deg;
+}
+.cu-search input[type="search"] {
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: 38px 40px;
+  border: 1px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 20%, transparent));
+  border-radius: 999px;
+  outline: none;
+  color: inherit;
+  background: var(--cap-fill, color-mix(in srgb, currentColor 7%, transparent));
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    border-color calc(0.2s / var(--cu-speed, 1)),
+    box-shadow calc(0.2s / var(--cu-speed, 1));
+}
+.cu-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.cu-search input::placeholder {
+  color: color-mix(in srgb, currentColor 68%, transparent);
+  opacity: 1;
+}
+.cu-search input[type="search"]:focus {
+  border-color: var(--b-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--b-accent) 28%, transparent);
+}
+.cu-search input:disabled {
+  opacity: 0.5;
+}
+.cu-search .cu-close {
+  position: absolute;
+  inset-inline-end: 6px;
+}
+/* Nothing to clear, or no script to clear it with. */
+.cu-search input:placeholder-shown ~ .cu-close {
+  display: none;
+}
+@media (scripting: none) {
+  .cu-search .cu-close {
+    display: none;
+  }
+}
+/* component: FileDrop */
+.cu-drop {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  text-align: start;
+}
+.cu-drop > label {
+  font-weight: 550;
+}
+.cu-drop > label i {
+  color: color-mix(in srgb, var(--cap-danger, #e5484d) 72%, currentColor);
+  font-style: normal;
+}
+.cu-drop-area {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 22px 16px;
+  border-radius: calc(16px * var(--cap-radius-scale, 1));
+  background:
+    radial-gradient(
+        circle,
+        color-mix(in srgb, currentColor 22%, transparent) 0.8px,
+        transparent 1.2px
+      )
+      0 0 / 10px 10px,
+    var(--cap-fill, color-mix(in srgb, currentColor 5%, transparent));
+  transition: background-color calc(0.2s / var(--cu-speed, 1));
+}
+/* An arrow that points up, over a line. */
+.cu-drop-area::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  clip-path: polygon(
+    11px 1px,
+    17px 7px,
+    15.6px 8.4px,
+    12px 4.8px,
+    12px 15px,
+    11px 15px,
+    11px 19px,
+    20px 19px,
+    20px 21px,
+    2px 21px,
+    2px 19px,
+    11px 19px,
+    11px 15px,
+    10px 15px,
+    10px 4.8px,
+    6.4px 8.4px,
+    5px 7px
+  );
+  opacity: 0.7;
+}
+.cu-drop-area[data-over] {
+  outline: 2px dashed var(--b-accent);
+  outline-offset: -2px;
+  background-color: color-mix(in srgb, var(--b-accent) 12%, transparent);
+}
+.cu-drop input {
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.cu-drop input::file-selector-button {
+  min-height: 34px;
+  margin-inline-end: 12px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: calc(10px * var(--cap-radius-scale, 1));
+  color: inherit;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+.cu-drop input:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.cu-drop ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cu-drop :is(ul, p):empty {
+  display: none;
+}
+.cu-drop li {
+  display: grid;
+  justify-items: center;
+  width: 104px;
+  font-size: 12px;
+}
+.cu-drop li img {
+  width: 104px;
+  height: 104px;
+  margin-bottom: 4px;
+  border-radius: calc(12px * var(--cap-radius-scale, 1));
+  object-fit: cover;
+}
+.cu-drop li span {
+  width: 100%;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cu-drop small {
+  color: color-mix(in srgb, currentColor 72%, transparent);
+  font-size: 12.5px;
+}
+.cu-drop p {
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
+}
+.cu-drop p,
+.cu-drop[data-invalid] > small {
+  color: color-mix(in srgb, var(--cap-danger, #e5484d) 72%, currentColor);
+}
+.cu-drop[data-disabled] {
+  opacity: 0.5;
+}
+/* component: FileButton */
+.cu-file {
+  cursor: pointer;
+}
+.cu-file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+.cu-file input::file-selector-button {
+  cursor: inherit;
+}
+.cu-file:has(:focus-visible) {
+  outline: 2px solid var(--cu-accent, var(--cap-accent));
+  outline-offset: 2px;
+}
+.cu-file:has(:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* component: Swatches */
+.cu-swatches {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  text-align: start;
+}
+.cu-swatches > legend:not(.cu-said) {
+  float: left;
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 0;
+  font-weight: 550;
+}
+.cu-swatches label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  cursor: pointer;
+}
+.cu-swatches input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.cu-swatches svg {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
+  transition: scale calc(0.2s / var(--cu-speed, 1));
+}
+.cu-swatches label:hover svg {
+  scale: 1.08;
+}
+.cu-swatches input:checked + svg {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+/* A tick that reads on every color. */
+.cu-swatches label:has(:checked)::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  filter: drop-shadow(0 0 1.5px #000a);
+  pointer-events: none;
+}
+.cu-swatches input:focus-visible + svg {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 3px;
+}
+.cu-swatches:disabled,
+.cu-swatches label:has(:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  .cu-swatches svg {
+    forced-color-adjust: none;
+  }
+}
+/* component: FormErrors */
+.cu-errors {
+  padding: 14px 16px;
+  border: 1px solid
+    var(
+      --cap-edge,
+      color-mix(in srgb, var(--cap-danger, #e5484d) 40%, transparent)
+    );
+  border-radius: calc(14px * var(--cap-radius-scale, 1));
+  color: inherit;
+  background: color-mix(in srgb, var(--cap-danger, #e5484d) 12%, transparent);
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: start;
+}
+.cu-errors:focus {
+  outline: none;
+}
+.cu-errors:focus-visible {
+  outline: 2px solid var(--cap-danger, #e5484d);
+  outline-offset: 2px;
+}
+.cu-errors > strong {
+  font-weight: 620;
+}
+.cu-errors p {
+  margin: 2px 0 0;
+}
+.cu-errors ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cu-errors a {
+  display: inline-block;
+  padding: 4px 0;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.cu-errors a:focus-visible {
+  outline: 2px solid currentColor;
+  border-radius: 4px;
+}
+/* component: Notice */
+.cu-notice {
+  --b-kind: var(--cap-info, #3b9eff);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid
+    var(--cap-edge, color-mix(in srgb, var(--b-kind) 34%, transparent));
+  border-radius: calc(14px * var(--cap-radius-scale, 1));
+  color: inherit;
+  background: color-mix(in srgb, var(--b-kind) 12%, transparent);
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: start;
+}
+/* A sign for the kind, so it is not told by color alone. */
+.cu-notice::before {
+  content: "i";
+  content: "i" / "";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #101014;
+  background: var(--b-kind);
+  font:
+    700 13px/1 system-ui,
+    sans-serif;
+}
+.cu-notice[data-kind="success"] {
+  --b-kind: var(--cap-success, #2fb574);
+}
+.cu-notice[data-kind="success"]::before {
+  content: "\2713";
+  content: "\2713" / "";
+}
+.cu-notice[data-kind="warning"] {
+  --b-kind: var(--cap-warning, #e8a020);
+}
+.cu-notice[data-kind="error"] {
+  --b-kind: var(--cap-danger, #e5484d);
+}
+.cu-notice:is([data-kind="warning"], [data-kind="error"])::before {
+  content: "!";
+  content: "!" / "";
+}
+.cu-notice > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cu-notice > div > strong {
+  display: block;
+  font-weight: 620;
+}
+.cu-notice .cu-acts {
+  margin-top: 10px;
+}
+.cu-notice > .cu-close {
+  margin: -4px -4px -4px 0;
+}
+@media (scripting: none) {
+  .cu-notice > .cu-close {
+    display: none;
+  }
+}
+/* component: List */
+.cu-list {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: start;
+  list-style: none;
+}
+.cu-list > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 9px 10px;
+}
+.cu-list:not([data-look]) > li + li::before {
+  content: "";
+  position: absolute;
+  inset: 0 10px auto;
+  border-top: 1px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 11%, transparent));
+}
+.cu-list > li > div {
+  flex: 1;
+  min-width: 0;
+}
+.cu-list > li > div > :is(a, strong) {
+  display: block;
+  color: inherit;
+  font-weight: 560;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+/* The link covers its row. What is at the end lies above it. */
+.cu-list > li > div > a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: calc(12px * var(--cap-radius-scale, 1));
+  transition: background calc(0.15s / var(--cu-speed, 1));
+}
+.cu-list > li > div > a:hover::after {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.cu-list > li > div > a:focus-visible {
+  outline: none;
+}
+.cu-list > li > div > a:focus-visible::after {
+  outline: 2px solid var(--b-accent);
+  outline-offset: -2px;
+}
+.cu-list > li > div > small {
+  display: block;
+  color: color-mix(in srgb, currentColor 68%, transparent);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.cu-list-lead {
+  display: inline-flex;
+  flex: none;
+}
+.cu-list-lead > img {
+  width: 40px;
+  height: 40px;
+  border-radius: calc(10px * var(--cap-radius-scale, 1));
+  object-fit: cover;
+}
+.cu-list > li > .cu-acts {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  max-width: 60%;
+  justify-content: flex-end;
+  font-size: 13px;
+}
+/* Words at the end do not stop a press on the row. */
+.cu-list > li:has(> div > a) > .cu-acts {
+  pointer-events: none;
+}
+.cu-list > li > .cu-acts > * {
+  pointer-events: auto;
+}
+.cu-list[data-look="cards"] {
+  gap: 8px;
+}
+.cu-list[data-look="cards"] > li {
+  padding: 11px 14px;
+  border-radius: calc(14px * var(--cap-radius-scale, 1));
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+/* component: Table */
+.cu-table {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  container-type: inline-size;
+  width: 100%;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.cu-table > table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+.cu-table caption:not(.cu-said) {
+  padding: 0 10px 8px;
+  font-weight: 600;
+  text-align: start;
+}
+.cu-table :is(th, td) {
+  padding: 11px 10px;
+  text-align: start;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.cu-table thead th {
+  padding-block: 8px;
+  color: color-mix(in srgb, currentColor 68%, transparent);
+  font-size: 12.5px;
+  font-weight: 560;
+}
+.cu-table tbody th {
+  font-weight: 560;
+}
+.cu-table tbody tr {
+  border-top: 1px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 11%, transparent));
+}
+.cu-table tbody tr:hover {
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+.cu-table [data-numeric] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.cu-table thead a {
+  color: inherit;
+  text-decoration: none;
+}
+.cu-table thead a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cu-table thead a:focus-visible,
+.cu-table:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+.cu-table [aria-sort] {
+  color: inherit;
+}
+.cu-table [aria-sort] a::after {
+  content: " \2193";
+  content: " \2193" / "";
+}
+.cu-table [aria-sort="ascending"] a::after {
+  content: " \2191";
+  content: " \2191" / "";
+}
+.cu-table[data-plain] {
+  overflow-x: auto;
+}
+.cu-table[data-plain] :is(th, td) {
+  white-space: nowrap;
+}
+@container (max-width: 480px) {
+  .cu-table:not([data-plain]) > table,
+  .cu-table:not([data-plain]) :is(tbody, tr, tbody th, td, caption) {
+    display: block;
+  }
+  /* The headings are still read out. Each cell shows its own label. */
+  .cu-table:not([data-plain]) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .cu-table:not([data-plain]) tbody tr {
+    margin-top: 8px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: calc(14px * var(--cap-radius-scale, 1));
+    background: color-mix(in srgb, currentColor 6%, transparent);
+  }
+  .cu-table:not([data-plain]) tbody :is(th, td) {
+    padding: 4px 0;
+    text-align: start;
+  }
+  .cu-table:not([data-plain]) td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: end;
+  }
+  .cu-table:not([data-plain]) td[data-label]::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    flex: none;
+    color: color-mix(in srgb, currentColor 68%, transparent);
+    text-align: start;
+  }
+}
+/* component: Card */
+.cu-plate {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: clamp(16px, 4%, 22px);
+  border: 1px solid var(--cap-edge, var(--cap-line));
+  border-radius: calc(20px * var(--cap-radius-scale, 1));
+  color: var(--cap-fg);
+  background: var(--cap-surface);
+  box-shadow: var(--cap-shadow);
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: start;
+}
+.cu-plate > p {
+  margin: 0;
+}
+/* component: Section */
+.cu-section {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: start;
+}
+.cu-section > p {
+  margin: 0;
+}
+.cu-section > .cu-head :is(h1, h2, h3, h4) {
+  font-size: 20px;
+}
+/* component: Mosaic */
+.cu-mosaic {
+  --cu-from: var(--cu-accent, var(--cap-accent));
+  --cu-to: var(
+    --cu-blend,
+    color-mix(in srgb, var(--cu-from) 35%, var(--cap-info, #3b9eff))
+  );
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: clamp(20px, 6%, 56px);
+  border-radius: calc(24px * var(--cap-radius-scale, 1));
+  color: var(--cap-fg);
+  /* The dots are there before any script, and without one. */
+  background:
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--cap-fg) 15%, transparent) 0.8px,
+        transparent 1.2px
+      )
+      0 0 / 10px 10px,
+    var(--cap-bg);
+  font-family: var(--cap-font, inherit);
+}
+/* The drawing reads its two colors here, so they follow the theme. The border
+   has no width: it only carries the second color. */
+.cu-mosaic > canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  border: 0 solid var(--cu-to);
+  color: var(--cu-from);
+  pointer-events: none;
+}
+.cu-mosaic > .cu-plate {
+  width: min(100%, 420px);
+}
+.cu-mosaic[data-clear="left"] > canvas {
+  -webkit-mask-image: linear-gradient(to right, #0000 34%, #000 72%);
+  mask-image: linear-gradient(to right, #0000 34%, #000 72%);
+}
+.cu-mosaic[data-clear="right"] > canvas {
+  -webkit-mask-image: linear-gradient(to left, #0000 34%, #000 72%);
+  mask-image: linear-gradient(to left, #0000 34%, #000 72%);
+}
+.cu-mosaic[data-clear="top"] > canvas {
+  -webkit-mask-image: linear-gradient(to bottom, #0000 38%, #000 85%);
+  mask-image: linear-gradient(to bottom, #0000 38%, #000 85%);
+}
+.cu-mosaic[data-clear="bottom"] > canvas {
+  -webkit-mask-image: linear-gradient(to top, #0000 38%, #000 85%);
+  mask-image: linear-gradient(to top, #0000 38%, #000 85%);
+}
+.cu-mosaic[data-clear="middle"] > canvas {
+  -webkit-mask-image: radial-gradient(closest-side, #0000 55%, #000);
+  mask-image: radial-gradient(closest-side, #0000 55%, #000);
+}
+/* component: EmptyState */
+.cu-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 32px 20px;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+.cu-empty > span {
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  min-height: 52px;
+  margin-bottom: 6px;
+  border-radius: calc(16px * var(--cap-radius-scale, 1));
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-size: 22px;
+}
+.cu-empty > span:has(> img) {
+  background: none;
+}
+.cu-empty :is(h1, h2, h3, h4) {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+.cu-empty > div:not(.cu-acts) {
+  max-width: 38ch;
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}
+.cu-empty > .cu-acts {
+  justify-content: center;
+  margin-top: 10px;
+}
+/* component: Pagination */
+.cu-pages {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.cu-pages ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cu-pages :is(a, button, li > span) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 9px;
+  border-radius: calc(10px * var(--cap-radius-scale, 1));
+  color: inherit;
+  font-weight: 550;
+  text-decoration: none;
+  transition: background calc(0.15s / var(--cu-speed, 1));
+}
+.cu-pages :is(a, button):hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.cu-pages :is(a, button)[aria-current="page"] {
+  color: var(--cap-on-accent);
+  background: var(--b-accent);
+}
+.cu-pages :is(a, button):focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+.cu-pages button:disabled {
+  opacity: 0.4;
+  background: none;
+  cursor: not-allowed;
+}
+/* component: LoadMore */
+.cu-more {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  display: flex;
+  justify-content: center;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+}
+.cu-more > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: calc(12px * var(--cap-radius-scale, 1));
+  color: inherit;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-weight: 560;
+  text-decoration: none;
+}
+.cu-more > :is(a, button):hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.cu-more > :focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+/* htmx puts its class on what sends the request. */
+.cu-more > :is([aria-busy="true"], .htmx-request) {
+  cursor: progress;
+}
+.cu-more > :is([aria-busy="true"], .htmx-request)::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid;
+  border-inline-start-color: transparent;
+  border-radius: 50%;
+  animation: cu-more-turn 0.8s linear infinite;
+}
+@keyframes cu-more-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+/* component: ProgressBar */
+.cu-progress,
+.cu-progressring {
+  --b-tone: var(--cu-accent, var(--cap-accent));
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  text-align: start;
+}
+.cu-progress {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+}
+:is(.cu-progress, .cu-progressring)[data-tone="success"] {
+  --b-tone: var(--cap-success, #2fb574);
+}
+:is(.cu-progress, .cu-progressring)[data-tone="warning"] {
+  --b-tone: var(--cap-warning, #e8a020);
+}
+:is(.cu-progress, .cu-progressring)[data-tone="danger"] {
+  --b-tone: var(--cap-danger, #e5484d);
+}
+:is(.cu-progress, .cu-progressring)[data-tone="info"] {
+  --b-tone: var(--cap-info, #3b9eff);
+}
+.cu-progress > label:not(.cu-said) {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 550;
+}
+.cu-progress small {
+  color: color-mix(in srgb, currentColor 68%, transparent);
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.cu-progress progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  color: var(--b-tone);
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--b-tone) 60%, #888) 26%,
+    transparent
+  );
+  -webkit-appearance: none;
+  appearance: none;
+}
+.cu-progress progress::-webkit-progress-bar {
+  background: none;
+}
+.cu-progress progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--b-tone);
+  transition: inline-size calc(0.4s / var(--cu-speed, 1));
+}
+.cu-progress progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--b-tone);
+}
+/* Nobody knows how long: a piece that runs along. */
+.cu-progress progress:indeterminate {
+  background-image: linear-gradient(var(--b-tone) 0 0);
+  background-repeat: no-repeat;
+  background-size: 35% 100%;
+  animation: cu-progress-run calc(1.5s / var(--cu-speed, 1)) ease-in-out
+    infinite alternate;
+}
+.cu-progress progress:indeterminate::-moz-progress-bar {
+  background: none;
+}
+@keyframes cu-progress-run {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+/* component: ProgressRing */
+.cu-progressring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--cu-size, 64px);
+  height: var(--cu-size, 64px);
+}
+.cu-progressring > svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  rotate: -90deg;
+}
+.cu-progressring circle {
+  stroke: color-mix(in srgb, currentColor 13%, transparent);
+  stroke-width: 3.4;
+}
+.cu-progressring circle + circle {
+  stroke: var(--b-tone);
+  stroke-linecap: round;
+  transition: stroke-dasharray calc(0.5s / var(--cu-speed, 1));
+}
+.cu-progressring > span {
+  grid-area: 1 / 1;
+  font-size: calc(var(--cu-size, 64px) * 0.22);
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+}
+/* component: Skeleton */
+.cu-bones {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  color: inherit;
+}
+.cu-bones > i {
+  display: block;
+  height: 13px;
+  border-radius: 7px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  animation: cu-bones calc(1.4s / var(--cu-speed, 1)) ease-in-out infinite
+    alternate;
+}
+.cu-bones > i:nth-of-type(2) {
+  animation-delay: 0.12s;
+}
+.cu-bones > i:nth-of-type(3) {
+  animation-delay: 0.24s;
+}
+.cu-bones:not([data-shape="rows"], [data-shape="cards"]) > i:last-child {
+  width: 62%;
+}
+.cu-bones[data-shape="rows"] > i {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  background: none;
+}
+.cu-bones[data-shape="rows"] > i::before {
+  content: "";
+  height: 40px;
+  border-radius: calc(12px * var(--cap-radius-scale, 1));
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+/* Two lines in one box. */
+.cu-bones[data-shape="rows"] > i::after {
+  --bone: linear-gradient(
+    color-mix(in srgb, currentColor 12%, transparent) 0 0
+  );
+  content: "";
+  height: 30px;
+  background:
+    var(--bone) 0 0 / 66% 12px no-repeat,
+    var(--bone) 0 100% / 34% 10px no-repeat;
+}
+.cu-bones[data-shape="cards"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+}
+.cu-bones[data-shape="cards"] > .cu-said {
+  grid-column: 1 / -1;
+}
+.cu-bones[data-shape="cards"] > i {
+  height: 120px;
+  border-radius: calc(16px * var(--cap-radius-scale, 1));
+}
+@keyframes cu-bones {
+  to {
+    opacity: 0.45;
+  }
+}
+/* component: KeyHint */
+.cu-keys {
+  display: inline-flex;
+  gap: 4px;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 12px;
+}
+.cu-keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0 6px;
+  border: 1px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 18%, transparent));
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--cap-fill, color-mix(in srgb, currentColor 7%, transparent));
+  font: inherit;
+  font-weight: 560;
+  line-height: 1;
+}
+/* component: Breadcrumbs */
+.cu-crumbs {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  font-family: var(--cap-font, inherit);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.cu-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cu-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.cu-crumbs li + li::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-inline: 8px 10px;
+  border: solid;
+  border-width: 1.5px 1.5px 0 0;
+  opacity: 0.6;
+  rotate: 45deg;
+}
+.cu-crumbs li:dir(rtl) + li::before {
+  rotate: -135deg;
+}
+.cu-crumbs :is(a, span) {
+  padding: 4px 0;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.cu-crumbs a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cu-crumbs a:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.cu-crumbs [aria-current] {
+  font-weight: 600;
+}
+/* component: Facts */
+.cu-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: start;
+}
+.cu-facts > div {
+  display: grid;
+  grid-template-columns: minmax(80px, 34%) minmax(0, 1fr);
+  gap: 16px;
+}
+.cu-facts dt {
+  color: color-mix(in srgb, currentColor 68%, transparent);
+}
+.cu-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cu-facts small {
+  font-size: 0.9em;
+}
+.cu-facts[data-look="tiles"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+}
+.cu-facts[data-look="tiles"] > div {
+  display: block;
+  padding: 12px 14px;
+  border-radius: calc(14px * var(--cap-radius-scale, 1));
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.cu-facts[data-look="tiles"] dt {
+  font-size: 12.5px;
+}
+.cu-facts[data-look="tiles"] dd {
+  margin-top: 2px;
+  font-size: 22px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.cu-facts[data-look="tiles"] small {
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+/* component: Disclosure */
+.cu-details {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  min-width: 0;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: start;
+}
+.cu-details > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 2px;
+  border-radius: calc(10px * var(--cap-radius-scale, 1));
+  font-weight: 560;
+  line-height: 1.35;
+  list-style: none;
+  cursor: pointer;
+}
+.cu-details > summary::-webkit-details-marker {
+  display: none;
+}
+.cu-details > summary > svg {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+}
+.cu-details > summary > span:not([aria-hidden]) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cu-details > summary small {
+  display: block;
+  color: color-mix(in srgb, currentColor 68%, transparent);
+  font-size: 13px;
+  font-weight: 400;
+}
+.cu-details > summary > b {
+  color: color-mix(in srgb, currentColor 68%, transparent);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.cu-details > summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -4px 5px 0;
+  border: solid;
+  border-width: 0 1.7px 1.7px 0;
+  opacity: 0.65;
+  rotate: 45deg;
+  transition: rotate calc(0.25s / var(--cu-speed, 1));
+}
+.cu-details[open] > summary::after {
+  margin-top: 3px;
+  rotate: 225deg;
+}
+.cu-details > summary:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+.cu-details > div {
+  padding: 2px 2px 14px;
+}
+/* Browsers that can animate to a height of auto let it slide open. */
+.cu-details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height calc(0.25s / var(--cu-speed, 1)),
+    content-visibility calc(0.25s / var(--cu-speed, 1)) allow-discrete;
+}
+.cu-details[open]::details-content {
+  height: auto;
+}
+@supports (interpolate-size: allow-keywords) {
+  .cu-details {
+    interpolate-size: allow-keywords;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cu-details::details-content {
+    transition: none;
+  }
+}
+.cu-details:is([data-look="filled"], [data-look="card"]) {
+  padding: 2px 14px;
+  border-radius: calc(14px * var(--cap-radius-scale, 1));
+}
+.cu-details[data-look="filled"] {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.cu-details[data-look="card"] {
+  border: 1px solid var(--cap-edge, var(--cap-line));
+  color: var(--cap-fg);
+  background: var(--cap-surface);
+  box-shadow: var(--cap-shadow);
+}
+/* component: DotFigure */
+.cu-dotfig {
+  display: block;
+  width: auto;
+  height: 48px;
+  max-width: 100%;
+  overflow: visible;
+  color: inherit;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 0.74;
+}
+.cu-dotfig[data-kind="gauge"] {
+  height: 120px;
+  stroke-width: 1.5;
+}
+.cu-dotfig:is([data-kind="bars"], [data-kind="line"]) {
+  height: 72px;
+}
+.cu-dotfig [data-dots="off"] {
+  stroke: color-mix(in srgb, currentColor 16%, transparent);
+}
+.cu-dotfig [data-dots="top"] {
+  stroke: var(--cu-accent, var(--cap-accent));
+}
+/* component: Dialog */
+/* In plain HTML the content waits here until the script has made the dialog. */
+cap-dialog:not(:defined) {
+  display: none;
+}
+.cu-dialogs {
+  display: contents;
+}
+.cu-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 28px));
+  height: fit-content;
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--cap-edge, var(--cap-line));
+  border-radius: calc(22px * var(--cap-radius-scale, 1));
+  color: var(--cap-fg);
+  background: var(--cap-surface);
+  box-shadow: 0 30px 80px #0006;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: start;
+}
+/* Sent open by a server, and not made modal yet: the page is dimmed around it
+   as it will be, so nothing moves when the script arrives. */
+.cu-dialog[open]:not(:modal) {
+  box-shadow:
+    0 30px 80px #0006,
+    0 0 0 100vmax #0007;
+}
+.cu-dialog[data-size="s"] {
+  width: min(340px, calc(100% - 28px));
+}
+.cu-dialog[data-size="l"] {
+  width: min(680px, calc(100% - 28px));
+}
+.cu-dialog[data-size="full"] {
+  width: calc(100% - 28px);
+  height: calc(100dvh - 28px);
+}
+.cu-dialog::backdrop {
+  background: #0007;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.cu-dialog[open] {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+.cu-dialog > .cu-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex-wrap: nowrap;
+  padding: 18px 20px 10px;
+  background: inherit;
+}
+.cu-dialog > .cu-head form {
+  margin: -4px -6px 0 0;
+}
+.cu-dialog > div {
+  min-width: 0;
+  padding: 4px 20px 20px;
+}
+.cu-dialog > .cu-acts,
+.cu-dialog > form > .cu-acts {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  justify-content: flex-end;
+  padding: 12px 20px 18px;
+  background: inherit;
+}
+.cu-dialog > form {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  margin: 0;
+  background: inherit;
+}
+.cu-dialog > form > div:not(.cu-acts) {
+  padding: 4px 20px 12px;
+}
+.cu-dialog[data-placement="sheet"] {
+  margin: auto auto 0;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 40px);
+  border-radius: calc(22px * var(--cap-radius-scale, 1))
+    calc(22px * var(--cap-radius-scale, 1)) 0 0;
+}
+.cu-dialog[data-placement="side"] {
+  margin-block: 0;
+  margin-inline: auto 0;
+  width: min(420px, 100%);
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+}
+/* A dialog with no buttons keeps its content at the top. */
+.cu-dialog:not(:has(> .cu-acts, > form > .cu-acts)) {
+  grid-template-rows: auto 1fr;
+}
+@media (max-width: 560px) {
+  .cu-dialog[data-placement="side"] {
+    margin: auto 0 0;
+    width: 100%;
+    height: fit-content;
+    max-height: calc(100dvh - 40px);
+    border-radius: calc(22px * var(--cap-radius-scale, 1))
+      calc(22px * var(--cap-radius-scale, 1)) 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cu-dialog,
+  .cu-dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity calc(0.2s / var(--cu-speed, 1)),
+      translate calc(0.3s / var(--cu-speed, 1)) cubic-bezier(0.2, 0.9, 0.3, 1),
+      overlay calc(0.25s / var(--cu-speed, 1)) allow-discrete,
+      display calc(0.25s / var(--cu-speed, 1)) allow-discrete;
+  }
+  .cu-dialog {
+    translate: 0 14px;
+  }
+  .cu-dialog[data-placement="sheet"] {
+    translate: 0 60px;
+  }
+  .cu-dialog[data-placement="side"] {
+    translate: 60px 0;
+  }
+  .cu-dialog[open],
+  .cu-dialog[open]::backdrop {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    .cu-dialog[open]:modal,
+    .cu-dialog[open]:modal::backdrop {
+      opacity: 0;
+    }
+    .cu-dialog[open]:modal {
+      translate: 0 14px;
+    }
+    .cu-dialog[data-placement="sheet"][open]:modal {
+      translate: 0 60px;
+    }
+    .cu-dialog[data-placement="side"][open]:modal {
+      translate: 60px 0;
+    }
+  }
+}
+/* component: Popover */
+cap-popover:not(:defined) {
+  display: none;
+}
+.cu-pop {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  display: inline-block;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+}
+.cu-pop .cu-menu-trigger {
+  border: 1px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 20%, transparent));
+  padding: 0 14px;
+}
+.cu-pop .cu-menu-trigger:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+.cu-pop-card {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid var(--cap-edge, var(--cap-line));
+  border-radius: calc(16px * var(--cap-radius-scale, 1));
+  color: var(--cap-fg);
+  background: var(--cap-surface);
+  box-shadow: 0 20px 50px #0004;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: start;
+}
+.cu-pop-card > strong:first-child {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 620;
+}
+@supports (position-area: block-end) {
+  .cu-pop-card:not([data-live]) {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    margin: 6px 0;
+  }
+}
+.cu-menu-trigger:has(+ .cu-pop-card:popover-open) svg {
+  rotate: 180deg;
+}
+.cu-pop-card:popover-open {
+  animation: cu-pop-in calc(0.2s / var(--cu-speed, 1))
+    cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes cu-pop-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+    scale: 0.97;
+  }
+}
+.cu-pop-card > p {
+  margin: 0;
+}
+/* component: Toaster */
+.cu-toaster {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  color: var(--cap-fg);
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.cu-toaster[data-position^="top"] {
+  inset: 0 0 auto;
+  flex-direction: column-reverse;
+}
+.cu-toaster[data-position$="end"] {
+  align-items: flex-end;
+}
+.cu-toastie {
+  --b-kind: var(--cap-info, #3b9eff);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: fit-content;
+  max-width: min(420px, 100%);
+  padding: 11px 10px 11px 14px;
+  border: 1px solid var(--cap-edge, var(--cap-line));
+  border-radius: calc(16px * var(--cap-radius-scale, 1));
+  background: var(--cap-surface);
+  box-shadow: 0 14px 38px #0004;
+  pointer-events: auto;
+  /* It leaves by itself with styles alone, also when a server wrote it. A
+     script then takes it out of the page. */
+  animation:
+    cu-toastie-in calc(0.35s / var(--cu-speed, 1))
+      cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    cu-toastie-out 0.3s var(--cu-life, 6s) forwards;
+}
+.cu-toastie:has(form, .cu-toastie-do) {
+  --cu-life: 9s;
+}
+.cu-toastie[data-life="stay"] {
+  animation: cu-toastie-in calc(0.35s / var(--cu-speed, 1))
+    cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+/* Not while someone reads it or is about to press Undo. The focus that a
+   click leaves behind does not count, or the rest would never leave. */
+.cu-toaster:is(:hover, :has(:focus-visible)) .cu-toastie {
+  animation-play-state: running, paused;
+}
+.cu-toastie::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--b-kind);
+}
+.cu-toastie[data-kind="success"] {
+  --b-kind: var(--cap-success, #2fb574);
+}
+.cu-toastie[data-kind="warning"] {
+  --b-kind: var(--cap-warning, #e8a020);
+}
+.cu-toastie[data-kind="error"] {
+  --b-kind: var(--cap-danger, #e5484d);
+}
+.cu-toastie > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cu-toastie strong,
+.cu-toastie small {
+  display: block;
+  font-weight: 560;
+}
+.cu-toastie small {
+  color: var(--cap-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.cu-toastie form {
+  margin: 0;
+}
+.cu-toastie .cu-toastie-do {
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: calc(9px * var(--cap-radius-scale, 1));
+  background: var(--cap-soft);
+  font-weight: 600;
+}
+.cu-toastie .cu-toastie-do:focus-visible {
+  outline: 2px solid var(--cu-accent, var(--cap-accent));
+}
+@keyframes cu-toastie-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.96;
+  }
+}
+@keyframes cu-toastie-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+/* It still has to leave when the visitor wants less motion, at once. */
+@media (prefers-reduced-motion: reduce) {
+  .cu-toaster .cu-toastie:not([data-life="stay"]) {
+    animation: cu-toastie-out 1ms var(--cu-life, 6s) forwards !important;
+  }
+  .cu-toaster:is(:hover, :has(:focus-visible)) .cu-toastie {
+    animation-play-state: paused !important;
+  }
+}
+/* component: NumberField */
+.cu-number .cu-input-box {
+  width: fit-content;
+  gap: 2px;
+  padding: 0 4px;
+}
+.cu-number input {
+  flex: none;
+  width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.cu-number input::-webkit-inner-spin-button {
+  display: none;
+}
+.cu-input-box .cu-number-step {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: inherit;
+}
+.cu-number-step::before,
+.cu-number-step[data-step="up"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 12px;
+  height: 1.7px;
+  margin: auto;
+  border-radius: 2px;
+  background: currentColor;
+}
+.cu-number-step[data-step="up"]::after {
+  rotate: 90deg;
+}
+.cu-number-step:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.cu-number-step:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+@media (scripting: none) {
+  .cu-number-step {
+    display: none;
+  }
+}
+/* component: CodeField */
+.cu-code-field .cu-input-box {
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* One real field. The boxes behind its letters are a picture, as wide as one
+   letter with its space. */
+.cu-code-field input {
+  --box: 44px;
+  box-sizing: content-box;
+  flex: none;
+  width: calc(var(--box) * 6);
+  height: 50px;
+  padding: 0;
+  border-radius: 0;
+  background: linear-gradient(
+      to right,
+      #0000 3px,
+      color-mix(in srgb, currentColor 11%, transparent) 3px calc(100% - 3px),
+      #0000 calc(100% - 3px)
+    )
+    0 0 / var(--box) 100%;
+  font:
+    600 22px/50px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: calc(var(--box) - 1ch);
+  text-indent: calc((var(--box) - 1ch) / 2);
+  clip-path: inset(0);
+}
+.cu-code-field input[maxlength="4"] {
+  width: calc(var(--box) * 4);
+}
+.cu-code-field input[maxlength="5"] {
+  width: calc(var(--box) * 5);
+}
+.cu-code-field input[maxlength="8"] {
+  --box: 36px;
+  width: calc(var(--box) * 8);
+}
+.cu-code-field .cu-input-box:focus-within {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+.cu-code-field[data-invalid] input {
+  color: color-mix(in srgb, var(--b-danger) 72%, currentColor);
+}
+/* component: Steps */
+.cu-stepper {
+  --b-accent: var(--cu-accent, var(--cap-accent));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-family: var(--cap-font, inherit);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: start;
+  list-style: none;
+  counter-reset: cu-step;
+}
+.cu-stepper > li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  counter-increment: cu-step;
+}
+.cu-stepper > li::before {
+  content: counter(cu-step);
+  content: counter(cu-step) / "";
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cu-stepper > li:not(:last-child)::after {
+  content: "";
+  width: 22px;
+  border-top: 1.5px solid color-mix(in srgb, currentColor 34%, transparent);
+}
+.cu-stepper > li[data-done]::before {
+  content: "\2713";
+  content: "\2713" / "";
+}
+.cu-stepper > li:is([data-done], [aria-current])::before {
+  color: var(--cap-on-accent);
+  background: var(--b-accent);
+}
+.cu-stepper > li[aria-current] {
+  color: inherit;
+  font-weight: 600;
+}
+.cu-stepper :is(a, small) {
+  color: inherit;
+}
+.cu-stepper a {
+  text-decoration: none;
+}
+.cu-stepper a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cu-stepper a:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.cu-stepper small {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.cu-stepper[data-flow="down"] {
+  flex-direction: column;
+  gap: 18px;
+}
+.cu-stepper[data-flow="down"] > li {
+  position: relative;
+}
+.cu-stepper[data-flow="down"] > li:not(:last-child)::after {
+  position: absolute;
+  inset-inline-start: 11px;
+  top: calc(50% + 14px);
+  width: 0;
+  height: calc(100% - 10px);
+  border: 0;
+  border-inline-start: 1.5px solid
+    color-mix(in srgb, currentColor 34%, transparent);
 }

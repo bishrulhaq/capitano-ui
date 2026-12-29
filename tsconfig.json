@@ -14,5 +14,5 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true
   },
-  "files": ["lib/index.tsx", "lib/core.ts"]
+  "files": ["lib/index.tsx", "lib/core.ts", "lib/html.ts"]
 }

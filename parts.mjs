@@ -6,6 +6,8 @@
 //      Vue component, a Svelte component, a custom element and their types
 //      from that
 //   4. bundles the custom elements into one file for a <script> tag
+//   5. bundles the script for plain HTML into one file
+//   6. writes styles.min.css
 // Nothing is listed by hand here, so a new component or prop shows up
 // everywhere at once.
 import {
@@ -19,7 +21,8 @@ import {
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
-import { build } from "vite";
+import { transform } from "lightningcss";
+import { build, minifySync } from "vite";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const pkg = join(root, "package");
@@ -33,6 +36,13 @@ for (const dir of [parts, svelte, elements]) {
 const note = "Written by parts.mjs. Do not edit.";
 
 // 1. The runtime.
+// Vite leaves the spaces in a library, as an app will minify it once more.
+// These files go straight to a browser.
+function squeeze(name, code) {
+  const result = minifySync(name, code, { module: true });
+  if (result.errors.length) throw new Error(result.errors[0].message);
+  return result.code;
+}
 const license = readFileSync(
   join(
     dirname(fileURLToPath(import.meta.resolve("preact/package.json"))),
@@ -170,17 +180,22 @@ function remember(identifier) {
   named.set(name, text);
 }
 
+// The types a value can have.
+const choices = (type) => (type.isUnion() ? type.types : [type]);
+
 // What an attribute can say, for the custom elements. The letters are explained
 // at readAttribute in lib/parts/element-part.js.
 function kindsOf(type) {
   const found = new Set();
-  for (const kind of type.isUnion() ? type.types : [type]) {
+  for (const kind of choices(type)) {
     if (kind.flags & ts.TypeFlags.BooleanLike) found.add("b");
     else if (kind.flags & ts.TypeFlags.NumberLike) found.add("n");
     else if (kind.flags & ts.TypeFlags.StringLike) found.add("s");
     else if (checker.isArrayType(kind) || checker.isTupleType(kind))
       found.add(
-        checker.getTypeArguments(kind)[0].flags & ts.TypeFlags.StringLike
+        choices(checker.getTypeArguments(kind)[0]).some(
+          (item) => item.flags & ts.TypeFlags.StringLike,
+        )
           ? "l"
           : "a",
       );
@@ -252,12 +267,28 @@ for (const exported of checker.getExportsOfModule(
       if (union.some((kind) => kind.flags & ts.TypeFlags.BooleanLike))
         spec.flags.push(key);
       if (checker.isArrayType(type)) {
-        const [item] = checker.getTypeArguments(type);
-        const content = item
-          .getProperties()
-          .filter((p) => p.valueDeclaration?.type?.getText() === "ReactNode")
-          .map((p) => p.name);
+        // An entry can be a word or an object. Words hold no content.
+        const items = choices(checker.getTypeArguments(type)[0]).filter(
+          (item) =>
+            item.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection),
+        );
+        const content = items.flatMap((item) =>
+          item
+            .getProperties()
+            .filter((p) => p.valueDeclaration?.type?.getText() === "ReactNode")
+            .map((p) => p.name),
+        );
         if (content.length) spec.lists[key] = content;
+        // Every value of a table row is content, whatever its name.
+        else if (
+          items.some((item) =>
+            checker
+              .getIndexInfoOfType(item, ts.IndexKind.String)
+              ?.declaration?.type?.getText()
+              .includes("ReactNode"),
+          )
+        )
+          spec.lists[key] = "*";
       }
     }
     // A list it cannot do without. The tag waits for it.
@@ -313,7 +344,15 @@ export type Attributes = {
       `export interface ${name}Props<Content = string | number> {\n${members.join("\n")}\n}`,
   ),
 ];
-const usesContent = [...named].filter(([, text]) => /\bContent\b/.test(text));
+// Types with content in them, also through another named type.
+const all = [...named];
+let usesContent = [];
+for (let before = -1; before !== usesContent.length;) {
+  before = usesContent.length;
+  const words = ["Content", ...usesContent.map(([name]) => name)];
+  const mentions = new RegExp(`\\b(${words.join("|")})\\b`);
+  usesContent = all.filter(([, text]) => mentions.test(text));
+}
 for (const [name, text] of named)
   types.push(
     usesContent.some(([other]) => other === name)
@@ -619,8 +658,34 @@ writeFileSync(
   "/*! Contains Preact (https://preactjs.com).\n" +
     license +
     "\n*/\n" +
-    output[0].code,
+    squeeze("elements.js", output[0].code),
 );
+
+// 5. The script for plain HTML in one file as well, so it can be copied alone.
+const page = await build({
+  configFile: false,
+  logLevel: "error",
+  root,
+  build: {
+    write: false,
+    minify: true,
+    target: "es2022",
+    lib: { entry: join(pkg, "html.js"), formats: ["es"] },
+  },
+});
+const [script] = (Array.isArray(page) ? page[0] : page).output;
+writeFileSync(join(pkg, "html.js"), squeeze("html.js", script.code));
+
+// 6. The styles without comments and spaces, for a <link> to a CDN.
+writeFileSync(
+  join(pkg, "styles.min.css"),
+  transform({
+    filename: "styles.css",
+    code: readFileSync(join(pkg, "styles.css")),
+    minify: true,
+  }).code,
+);
+
 console.log(
   `Made ${forVue.length} Vue and ${components.length} Svelte components and ${forHtml.length} custom elements`,
 );

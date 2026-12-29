@@ -21,7 +21,7 @@
   <a href="#development">Development</a>
 </p>
 
-Over 100 animated components for chat, agents, dashboards and landing pages, with 320 icons, dot-matrix charts and a theme system. Written in TypeScript, with no runtime dependencies beyond your framework.
+Over 130 animated components for chat, agents, dashboards and landing pages, with 320 icons, dot-matrix charts and a theme system. Written in TypeScript, with no runtime dependencies beyond your framework.
 
 <p align="center">
   <picture>
@@ -102,17 +102,19 @@ npx capitano-ui@beta add dot-gauge
 
 ## What's inside
 
-| Area     | Components                                                                                |
-| -------- | ----------------------------------------------------------------------------------------- |
-| Agents   | `Shipmate`, `AgentSteps`, `ThoughtHalo`, `PixelMind`, `NeuralMesh`, `OrbitTrace` and more |
-| Chat     | `PromptBox`, `StreamMessage`, `ReasoningTrace`, `ToolCall`, `CodeBlock`, `VoiceDots`      |
-| App      | `CommandMenu`, `Modal`, `ToastStack`, `SelectMenu`, `Accordion`, `Tooltip` and more       |
-| Controls | `Button`, `TextField`, `Checkbox`, `FocusDial`, `DialKnob`, `WaveSlider` and more         |
-| Charts   | `DotArea`, `DotBars`, `DotGauge`, `DotRadial`, `DotReadout`, `SegmentRing`                |
-| Glass    | `GlassFolder`, `GlassPlayer`, `GlassWeather`, `GlassDock`, `LiquidToast`                  |
-| Landing  | `BentoGrid`, `Marquee`, `NumberTicker`, `ScrollReveal`, `SpotlightCard` and more          |
-| Canvas   | `AsciiKnot`, `AsciiGlobe`, `DotOrb`, `ThinkingBloom`, `StarWarp`, `AuroraVeil` and more   |
-| Layout   | `Stack`, `Grid`, `Split`, `Box`, `Text`, `Divider`, `Spacer`                              |
+| Area     | Components                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------- |
+| Agents   | `Shipmate`, `AgentSteps`, `ThoughtHalo`, `PixelMind`, `NeuralMesh`, `OrbitTrace` and more   |
+| Chat     | `PromptBox`, `StreamMessage`, `ReasoningTrace`, `ToolCall`, `CodeBlock`, `VoiceDots`        |
+| App      | `CommandMenu`, `Modal`, `ToastStack`, `SelectMenu`, `Accordion`, `Tooltip` and more         |
+| Controls | `Button`, `TextField`, `Checkbox`, `FocusDial`, `DialKnob`, `WaveSlider` and more           |
+| Forms    | `SelectField`, `Chips`, `SegmentedControl`, `FileDrop`, `NumberField`, `CodeField` and more |
+| Content  | `Dialog`, `Popover`, `Notice`, `List`, `Table`, `Pagination`, `Steps`, `Skeleton` and more  |
+| Charts   | `DotArea`, `DotBars`, `DotGauge`, `DotRadial`, `DotReadout`, `SegmentRing`                  |
+| Glass    | `GlassFolder`, `GlassPlayer`, `GlassWeather`, `GlassDock`, `LiquidToast`                    |
+| Landing  | `BentoGrid`, `Marquee`, `NumberTicker`, `ScrollReveal`, `SpotlightCard` and more            |
+| Canvas   | `AsciiKnot`, `AsciiGlobe`, `DotOrb`, `ThinkingBloom`, `StarWarp`, `AuroraVeil` and more     |
+| Layout   | `Stack`, `Grid`, `Split`, `Box`, `Text`, `Divider`, `Spacer`                                |
 
 All of them work in React, Vue and Svelte. The canvas drawings, the charts, `Shipmate`, the layout pieces and the theme layer also work in plain JavaScript.
 
@@ -181,6 +183,15 @@ In plain JavaScript, `mountMate(element, options)` from `capitano-ui/core` does 
 
 The plain building blocks next to the showpieces: `Button`, `TextField`, `Checkbox`, `RadioGroup`, `DropMenu`, `Badge`, `Avatar` and `AvatarGroup`. Each is a native element underneath (a real `button`, `input` or `fieldset`), so keyboard use, forms and screen readers work without extra code. `MorphSwitch`, `SlidingTabs`, `SelectMenu`, `Modal`, `Tooltip`, `ToastStack` and `Accordion` cover the rest.
 
+| For           | Components                                                                                                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Forms         | `SelectField`, `RangeField`, `NumberField`, `CodeField`, `SearchBox`, `Toggle`, `ToggleGroup`, `SegmentedControl`, `Chips`, `Swatches`, `FileDrop`, `FileButton`, `FormErrors`            |
+| Over the page | `Dialog`, `Popover`, `Toaster` with `toast()`                                                                                                                                             |
+| Content       | `Notice`, `List`, `Table`, `Card`, `Section`, `Disclosure`, `EmptyState`, `Pagination`, `LoadMore`, `Breadcrumbs`, `Steps`, `Facts`, `KeyHint`, `ProgressBar`, `ProgressRing`, `Skeleton` |
+| Drawing       | `Mosaic`, `DotFigure`                                                                                                                                                                     |
+
+`Dialog` holds any content, and `Modal` is the animated question with two answers. `RangeField` is a plain slider, and `WaveSlider` the playful one.
+
 ```tsx
 import { Button, TextField, Checkbox, DropMenu, Badge, Avatar } from "capitano-ui";
 
@@ -198,7 +209,7 @@ They sit straight on your page, so their text follows the page's own text color 
 
 Importing a component by name only brings that component's code: a bundler drops the rest. An app that uses `Button` alone ships about 2 KB of Capitano UI JavaScript (gzip).
 
-`capitano-ui/styles.css` holds the styles of every component (about 29 KB gzip). To ship less, import the shared base once and one small file per component you use:
+`capitano-ui/styles.css` holds the styles of every component (about 42 KB gzip, or 34 KB as `styles.min.css`). To ship less, import the shared base once and one small file per component you use:
 
 ```ts
 import "capitano-ui/css/base.css"; // tokens, themes, materials and shared rules
@@ -252,11 +263,11 @@ Every component is also an HTML tag, so it works in a page from Go, PHP, Python,
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.3/styles.css"
+  href="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.4/styles.min.css"
 />
 <script
   type="module"
-  src="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.3/elements.js"
+  src="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.4/elements.js"
 ></script>
 
 <form method="post" action="/notes">
@@ -270,7 +281,19 @@ Every component is also an HTML tag, so it works in a page from Go, PHP, Python,
 </form>
 ```
 
-You can also copy `styles.css` and `elements.js` from the package to your own server. They need no other file.
+You can also copy `styles.min.css` and `elements.js` from the package to your own server. They need no other file.
+
+Tags are drawn by a script. When the server should send the finished page, write the parts as HTML with classes. They need the style sheet only:
+
+```html
+<label class="cu-switch">
+  <input type="checkbox" role="switch" name="sound" value="1" checked />
+  <i aria-hidden="true"></i>
+  <span>Sound<small>Plays when a timer ends</small></span>
+</label>
+```
+
+[HTML.md](HTML.md) has the markup of every such part, and `html.js` adds arrow keys, dropped files and toasts to them.
 
 | What        | How                                                                                                                                                                                     |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -285,7 +308,7 @@ You can also copy `styles.css` and `elements.js` from the package to your own se
 
 Good to know:
 
-- `elements.js` has every component in it, about 84 KB (gzip). With a bundler, take only what you use: `import "capitano-ui/elements/select-menu"`. The first one is about 14 KB and the others share most of it.
+- `elements.js` has every component in it, about 89 KB (gzip). With a bundler, take only what you use: `import "capitano-ui/elements/select-menu"`. The first one is about 14 KB and the others share most of it.
 - A tag is empty until the script has run. Give the ones that matter some text, such as `<cap-dot-gauge value="81">81%</cap-dot-gauge>`: components that take no content of their own replace it.
 - Tags follow changes to their attributes and their content, so page updates from htmx or your own script work.
 - They work under a strict Content Security Policy, with no inline script or style.
@@ -335,13 +358,13 @@ const name = ref("");
 </Modal>
 ```
 
-|                     | Vue                                | Svelte                                         |
-| ------------------- | ---------------------------------- | ---------------------------------------------- |
-| Content             | slots: default, `#icon`, `#prefix` | children and snippets: `icon`, `prefix`        |
-| Events              | `@click`, `@select`, `@confirm`    | `onclick`, `onSelect`, `onConfirm`             |
-| Two-way value       | `v-model`                          | `bind:value`, and `bind:checked` on `Checkbox` |
-| Content inside data | a component, `icon: SaveIcon`      | a snippet, `icon: saveIcon`                    |
-| Theme wrapper       | `CapTheme`                         | `Theme`                                        |
+|                     | Vue                                | Svelte                                                                     |
+| ------------------- | ---------------------------------- | -------------------------------------------------------------------------- |
+| Content             | slots: default, `#icon`, `#prefix` | children and snippets: `icon`, `prefix`                                    |
+| Events              | `@click`, `@select`, `@confirm`    | `onclick`, `onSelect`, `onConfirm`                                         |
+| Two-way value       | `v-model`                          | `bind:value`, and `bind:checked` on `Checkbox`, `Toggle` and `MorphSwitch` |
+| Content inside data | a component, `icon: SaveIcon`      | a snippet, `icon: saveIcon`                                                |
+| Theme wrapper       | `CapTheme`                         | `Theme`                                                                    |
 
 Good to know:
 
@@ -495,6 +518,7 @@ Publish only from the `package` directory. Betas go out under the `beta` tag: `n
 
 - `npm run test:unit` renders every component on the server from the built package, once with its defaults and once with hostile props (script text, `javascript:` addresses, CSS that tries to add a declaration), and checks that none of it reaches the markup.
 - `npm run test:browser` opens every component in Chrome, WebKit (Safari's engine) and Firefox on a bare test page (`tests/harness`) and fails on any page or console error. In Chrome it also runs an axe-core accessibility audit (WCAG 2.2 A and AA) in dark and light mode. Findings left as they are sit in the `known` list at the top of `browser-check.mjs`, each with its reason. `A11Y_REPORT=1` prints every finding.
+- `node html-check.mjs` opens every piece of HTML in [HTML.md](HTML.md) under a strict Content Security Policy: the same audit, a phone width, the small CSS files, the parts used with `html.js`, and a form with no script at all.
 - `npm run test:consumers` runs `npm pack`, installs exactly what would be published into fresh Vue, Svelte, React (server rendering) and Tailwind projects and checks it there. The Vue and Svelte projects draw every component, test content, events and two-way values, and check that wrong props are type errors. Set `ANGULAR=1` to add an Angular project.
 - `npm run test:size` checks the package against its size budget.
 - `npm test` runs all of them. `npm run lint` runs Prettier and ESLint.

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 
 // In the page: put(id, name, props) shows a component, or changes its props.
-const helpers = () => {
+export const helpers = () => {
   window.shown = {};
   window.log = [];
   window.put = (id, name, props = {}) => {

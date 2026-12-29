@@ -178,7 +178,7 @@ async function check(p, path) {
   await p.locator("#fruit .cu-select-trigger").click();
   await p.getByRole("option", { name: "Fig" }).click();
   assert.deepEqual(await last(), ["fruit", "change", "fig"]);
-  await p.locator("#sound button").click();
+  await p.locator("#sound input").click();
   await p.locator("#level input").focus();
   await p.keyboard.press("ArrowRight");
   assert.deepEqual(await sent(), {

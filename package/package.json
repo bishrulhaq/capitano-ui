@@ -1,6 +1,6 @@
 {
   "name": "capitano-ui",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "description": "Animated, themeable components for React, Vue, Svelte and plain HTML, with charts, icons and a theme system. The HTML tags work with any framework or server language.",
   "keywords": [
     "react",
@@ -40,6 +40,7 @@
       "import": "./index.js"
     },
     "./styles.css": "./styles.css",
+    "./styles.min.css": "./styles.min.css",
     "./theme.css": "./theme.css",
     "./tailwind": "./tailwind.js",
     "./tailwind.css": "./tailwind.css",
@@ -72,6 +73,11 @@
       "types": "./core.d.ts",
       "import": "./core.js"
     },
+    "./html": {
+      "types": "./html.d.ts",
+      "import": "./html.js"
+    },
+    "./html.js": "./html.js",
     "./css/*": "./css/*"
   },
   "files": [
@@ -91,6 +97,7 @@
     "use-initial.js",
     "use-initial.d.ts",
     "styles.css",
+    "styles.min.css",
     "cli.mjs",
     "registry.json",
     "icons.js",
@@ -119,6 +126,28 @@
     "canvas.d.ts",
     "basics.js",
     "basics.d.ts",
+    "fields.js",
+    "fields.d.ts",
+    "surfaces.js",
+    "surfaces.d.ts",
+    "overlays.js",
+    "overlays.d.ts",
+    "basic.js",
+    "basic.d.ts",
+    "float.js",
+    "float.d.ts",
+    "commands.js",
+    "commands.d.ts",
+    "form-core.js",
+    "form-core.d.ts",
+    "toast.js",
+    "toast.d.ts",
+    "mosaic.js",
+    "mosaic.d.ts",
+    "dots-svg.js",
+    "dots-svg.d.ts",
+    "html.js",
+    "html.d.ts",
     "layout.js",
     "layout.d.ts",
     "theme.js",
@@ -155,12 +184,14 @@
     "mate-dom.d.ts",
     "css",
     "parts",
-    "svelte"
+    "svelte",
+    "HTML.md"
   ],
   "sideEffects": [
     "*.css",
     "./elements.js",
-    "./elements/*.js"
+    "./elements/*.js",
+    "./html.js"
   ],
   "peerDependencies": {
     "react": ">=18",
