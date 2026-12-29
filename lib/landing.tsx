@@ -157,7 +157,7 @@ export function Marquee({
       } as CSSProperties)}
       data-pause={pauseOnHover}
     >
-      {Array.from({ length: rows }, (_, row) => {
+      {Array.from({ length: Math.min(20, rows) }, (_, row) => {
         // Each row starts somewhere else so the columns do not line up.
         const order = items.map((_, i) => items[(i + row * 2) % items.length]);
         const reverse = (direction === "right") !== (row % 2 === 1);
@@ -244,9 +244,11 @@ export function NumberTicker({
       clearTimeout(timer);
     };
   }, [run, value]);
+  // More than this, or less than none, is an error in the browser.
+  const places = Math.min(20, Math.max(0, decimals));
   const text = value.toLocaleString("en-US", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
+    minimumFractionDigits: places,
+    maximumFractionDigits: places,
   });
   const high = Math.max(...history, 1),
     low = Math.min(...history, 0);
@@ -333,15 +335,17 @@ export function ScrollReveal({
   const box = useRef<HTMLDivElement>(null);
   const blocks = children ?? items;
   useEffect(() => {
-    const rows = [...box.current!.querySelectorAll<HTMLElement>("li")];
-    if (quiet() || box.current!.closest("[inert]")) {
+    // Kept here, as the observer can report once more after the list is gone.
+    const list = box.current!;
+    const rows = [...list.querySelectorAll<HTMLElement>("li")];
+    if (quiet() || list.closest("[inert]")) {
       for (const row of rows) row.dataset.in = "true";
       return;
     }
     // Half of a block has to be in view, or half of the list when the block is
     // taller than that. A little less, as the browser rounds the share.
     const enough = (el: HTMLElement) =>
-      0.49 * Math.min(1, box.current!.clientHeight / (el.offsetHeight || 1));
+      0.49 * Math.min(1, list.clientHeight / (el.offsetHeight || 1));
     const observer = new IntersectionObserver(
       (entries) => {
         let order = 0;
@@ -362,7 +366,7 @@ export function ScrollReveal({
         }
       },
       {
-        root: box.current,
+        root: list,
         // 0.5, 0.25, 0.125 and so on, for blocks of any height.
         threshold: [0, ...Array.from({ length: 10 }, (_, i) => 0.5 ** (i + 1))],
       },
@@ -437,7 +441,7 @@ export function SignalCard({
 }) {
   const [hot, setHot] = useState(false);
   const sharp = live ?? hot;
-  const n = Math.max(2, Math.round(slices));
+  const n = Math.min(60, Math.max(2, Math.round(slices)));
   const art = icon ?? <Shield variant="shaded" charm="ocean" size={size} />;
   return (
     <div
@@ -956,8 +960,8 @@ export function DitherShape({
 }
 
 export function NeedleField({
-  cols = 9,
-  rows = 6,
+  cols: across = 9,
+  rows: down = 6,
   label = "Field 09",
   title = "Always pointing at you",
   text = "Every part turns to follow where you go.",
@@ -972,6 +976,9 @@ export function NeedleField({
   /** Wander on its own when nobody is pointing. */
   auto?: boolean;
 }) {
+  // Numbers from data can be huge, and every needle is an element.
+  const cols = Math.min(50, Math.max(0, across));
+  const rows = Math.min(50, Math.max(0, down));
   const grid = useRef<HTMLDivElement>(null);
   const read = useRef<HTMLSpanElement>(null);
   const aim = useRef<{ x: number; y: number } | null>(null);

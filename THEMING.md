@@ -165,6 +165,17 @@ Set one on a component (`<Modal material="glass" />`), on a wrapper (`<Theme mat
 | `--cap-font`         | Font stack                                                 |
 | `--cu-speed`         | Multiplies every animation speed                           |
 
+The everyday controls (`Button`, `TextField`, `Checkbox`, `RadioGroup`, `Badge`, `DropMenu`) take their lines and fills from the text around them. Four more variables change that. They are not set by a theme:
+
+| Variable      | Meaning                                                                      |
+| ------------- | ---------------------------------------------------------------------------- |
+| `--cap-edge`  | The line around a control. `transparent` gives controls no outline           |
+| `--cap-sheen` | The light along the top edge                                                 |
+| `--cap-fill`  | The fill of a field, an empty box or a quiet button                          |
+| `--cap-frost` | The blur behind a control. `none` is lighter for the browser on a plain page |
+
+For a page with no lines at all, set the first two to `transparent`, `--cap-fill` a little stronger, and use the `solid` or `soft` material.
+
 Components read these through short internal names (`--p-bg`, `--p-fg`, `--p-muted`, `--p-line`, `--p-soft`, `--p-accent`, `--p-blur`, `--p-shadow`). You can use them in your own CSS too, and your element will follow the theme.
 
 ## Per-component overrides still work

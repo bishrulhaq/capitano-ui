@@ -2582,6 +2582,10 @@ button:hover > .cu-glyph[data-animate][data-trigger="hover"] > span {
   }
 }
 /* component: Modal */
+/* In plain HTML the content waits here until the script has made the dialog. */
+cap-modal:not(:defined) {
+  display: none;
+}
 .cu-modal {
   display: inline-block;
 }
@@ -2700,6 +2704,8 @@ button:hover > .cu-glyph[data-animate][data-trigger="hover"] > span {
   text-transform: uppercase;
 }
 .cu-command [role="option"] {
+  color: inherit;
+  text-decoration: none;
   position: relative;
   display: flex;
   align-items: center;
@@ -6130,9 +6136,11 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
     color-mix(in srgb, #fff 20%, var(--b-accent)),
     var(--b-accent) 62%
   );
+  /* Under the border too, or the gradient starts again there as a thin line. */
+  background-origin: border-box;
   box-shadow:
-    inset 0 1px 0 #ffffff59,
-    inset 0 -1px 0 #0000001f,
+    inset 0 1px 0 var(--cap-sheen, #ffffff59),
+    inset 0 -1px 0 var(--cap-sheen, #0000001f),
     0 6px 18px -6px color-mix(in srgb, var(--b-accent) 70%, transparent);
   font-family: var(--cap-font, inherit);
   font-size: 14px;
@@ -6145,6 +6153,9 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
     filter calc(0.15s / var(--cu-speed, 1)),
     box-shadow calc(0.15s / var(--cu-speed, 1)),
     background calc(0.15s / var(--cu-speed, 1));
+}
+a.cu-btn {
+  text-decoration: none;
 }
 .cu-btn[data-size="s"] {
   min-height: 32px;
@@ -6166,22 +6177,29 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   box-shadow: none;
 }
 .cu-btn[data-variant="soft"] {
-  border-color: color-mix(in srgb, var(--b-accent) 30%, transparent);
+  border-color: var(
+    --cap-edge,
+    color-mix(in srgb, var(--b-accent) 30%, transparent)
+  );
   background: color-mix(in srgb, var(--b-accent) 18%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 14%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: inset 0 1px 0
+    var(--cap-sheen, color-mix(in srgb, currentColor 14%, transparent));
+  -webkit-backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
+  backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
 }
 .cu-btn[data-variant="outline"] {
-  border-color: color-mix(in srgb, currentColor 20%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
+  border-color: var(
+    --cap-edge,
+    color-mix(in srgb, currentColor 20%, transparent)
+  );
+  -webkit-backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
+  backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
 }
 .cu-btn:hover {
   filter: brightness(1.08);
 }
 .cu-btn:is([data-variant="outline"], [data-variant="ghost"]):hover {
-  background: color-mix(in srgb, currentColor 7%, transparent);
+  background: var(--cap-fill, color-mix(in srgb, currentColor 7%, transparent));
   filter: none;
 }
 .cu-btn:active {
@@ -6191,7 +6209,7 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   outline: 2px solid var(--b-accent);
   outline-offset: 2px;
 }
-.cu-btn:disabled {
+.cu-btn:is(:disabled, a:not([href])) {
   opacity: 0.5;
   cursor: not-allowed;
   filter: none;
@@ -6276,12 +6294,14 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border: 1px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 20%, transparent));
   border-radius: calc(12px * var(--cap-radius-scale, 1));
-  background: color-mix(in srgb, currentColor 7%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 14%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
+  background: var(--cap-fill, color-mix(in srgb, currentColor 7%, transparent));
+  box-shadow: inset 0 1px 0
+    var(--cap-sheen, color-mix(in srgb, currentColor 14%, transparent));
+  -webkit-backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
+  backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
   transition:
     border-color calc(0.2s / var(--cu-speed, 1)),
     box-shadow calc(0.2s / var(--cu-speed, 1));
@@ -6385,11 +6405,12 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   place-items: center;
   width: 20px;
   height: 20px;
-  border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
+  border: 1.5px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 45%, transparent));
   border-radius: calc(6px * var(--cap-radius-scale, 1));
-  background: color-mix(in srgb, currentColor 7%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
+  background: var(--cap-fill, color-mix(in srgb, currentColor 7%, transparent));
+  -webkit-backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
+  backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
   transition:
     background calc(0.15s / var(--cu-speed, 1)),
     border-color calc(0.15s / var(--cu-speed, 1));
@@ -6486,11 +6507,12 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   place-items: center;
   width: 20px;
   height: 20px;
-  border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
+  border: 1.5px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 45%, transparent));
   border-radius: 50%;
-  background: color-mix(in srgb, currentColor 7%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
+  background: var(--cap-fill, color-mix(in srgb, currentColor 7%, transparent));
+  -webkit-backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
+  backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
   transition: border-color calc(0.15s / var(--cu-speed, 1));
 }
 .cu-radio i::after {
@@ -6539,9 +6561,10 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   border-radius: 999px;
   color: inherit;
   background: color-mix(in srgb, var(--b-tone) 18%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--b-tone) 22%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: inset 0 1px 0
+    var(--cap-sheen, color-mix(in srgb, var(--b-tone) 22%, transparent));
+  -webkit-backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
+  backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
 
   font-family: var(--cap-font, inherit);
   font-size: 12px;
@@ -6569,7 +6592,7 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
 .cu-badge[data-variant="solid"] {
   color: #101014;
   background: var(--b-tone);
-  box-shadow: inset 0 1px 0 #ffffff4d;
+  box-shadow: inset 0 1px 0 var(--cap-sheen, #ffffff4d);
 }
 .cu-badge[data-variant="solid"][data-tone="accent"] {
   color: var(--cap-on-accent);
@@ -6709,8 +6732,8 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   color: inherit;
   background: color-mix(in srgb, currentColor 12%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
+  -webkit-backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
+  backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
   font-size: calc(var(--av, 40px) * 0.32);
 }
 /* component: DropMenu */
@@ -6726,18 +6749,21 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   gap: 8px;
   min-height: 40px;
   padding: 0 14px;
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border: 1px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 20%, transparent));
   border-radius: calc(12px * var(--cap-radius-scale, 1));
   color: inherit;
-  background: color-mix(in srgb, currentColor 7%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 14%, transparent);
+  background: var(--cap-fill, color-mix(in srgb, currentColor 7%, transparent));
+  box-shadow: inset 0 1px 0
+    var(--cap-sheen, color-mix(in srgb, currentColor 14%, transparent));
   font-weight: 550;
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
+  -webkit-backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
+  backdrop-filter: var(--cap-frost, blur(14px) saturate(1.6));
   transition: background calc(0.15s / var(--cu-speed, 1));
 }
 .cu-menu .cu-menu-trigger {
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border: 1px solid
+    var(--cap-edge, color-mix(in srgb, currentColor 20%, transparent));
   padding: 0 14px;
 }
 .cu-menu-trigger:is(:hover, [aria-expanded="true"]) {
@@ -6770,7 +6796,8 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   color: var(--cap-fg);
   background: color-mix(in srgb, var(--cap-surface) 70%, transparent);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--cap-fg) 12%, transparent),
+    inset 0 1px 0
+      var(--cap-sheen, color-mix(in srgb, var(--cap-fg) 12%, transparent)),
     var(--cap-shadow);
   -webkit-backdrop-filter: blur(22px) saturate(1.7);
   backdrop-filter: blur(22px) saturate(1.7);
@@ -6787,6 +6814,8 @@ button:hover > .cu-capicon[data-animate][data-trigger="hover"] {
   }
 }
 .cu-menu-list [role="menuitem"] {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: 10px;

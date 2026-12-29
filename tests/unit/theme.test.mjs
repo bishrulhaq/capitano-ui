@@ -8,7 +8,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { cleanSrc, cleanStyle, cleanValue } from "../../package/motion.js";
+import {
+  cleanHref,
+  cleanSrc,
+  cleanStyle,
+  cleanValue,
+} from "../../package/motion.js";
 import {
   applyTheme,
   contrast,
@@ -209,4 +214,37 @@ test("the CLI takes plain names and writes the shared theme file once", (t) => {
     readFileSync(join(work, "components/capitano/glass-player.css"), "utf8"),
     /^@import "\.\/capitano-theme\.css";/,
   );
+});
+
+test("a link leads to the web, to mail, to a phone or into this site", () => {
+  for (const bad of [
+    "javascript:alert(1)",
+    " javascript:alert(1)",
+    "java\tscript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "vbscript:x",
+    "//evil.example",
+    "/\\evil.example",
+    "/\t/evil.example",
+    "page",
+    "",
+    null,
+    {},
+    ["https://a.example"],
+  ])
+    assert.equal(cleanHref(bad), undefined, String(bad));
+  for (const good of [
+    "https://a.example/x?y=1#z",
+    "http://a.example",
+    "mailto:ann@example.test",
+    "tel:+441234",
+    "/",
+    "/notes/4",
+    "./next",
+    "../up",
+    "?page=2",
+    "#top",
+  ])
+    assert.equal(cleanHref(good), good);
 });

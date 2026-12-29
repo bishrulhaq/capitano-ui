@@ -45,6 +45,8 @@ jobs:
         run: npx playwright install --with-deps webkit firefox
       - name: Browser and accessibility tests
         run: node browser-check.mjs
+      - name: Custom elements on a plain page
+        run: node elements-check.mjs
       - name: Install tests (React, Vue, Svelte, Tailwind)
         run: npm run test:consumers
 
@@ -73,5 +75,7 @@ jobs:
         run: npx playwright install webkit firefox
       - name: Browser and accessibility tests
         run: node browser-check.mjs
+      - name: Custom elements on a plain page
+        run: node elements-check.mjs
       - name: Install tests (React, Vue, Svelte, Tailwind)
         run: npm run test:consumers

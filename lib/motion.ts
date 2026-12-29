@@ -37,6 +37,18 @@ export type SoundName =
 let soundContext: AudioContext | undefined;
 let soundPlayedAt = 0;
 
+/**
+ * The entry of a table for a name that can come from data. A name that is not
+ * in the table gives nothing, also "constructor" and "__proto__".
+ */
+export const pick = <T extends object>(
+  table: T,
+  name: unknown,
+): T[keyof T] | undefined =>
+  ({}).hasOwnProperty.call(table, name as PropertyKey)
+    ? table[name as keyof T]
+    : undefined;
+
 /** Synthesizes a short effect. Call it from a tap, click or key press. */
 export function playSound(name: SoundName = "click", volume = 0.5) {
   if (typeof AudioContext === "undefined") return;
@@ -47,7 +59,10 @@ export function playSound(name: SoundName = "click", volume = 0.5) {
   const context = soundContext;
   void context.resume();
   // [wave, start Hz, end Hz, start second, length]
-  const notes: [OscillatorType, number, number, number, number][] = {
+  const sounds: Record<
+    SoundName,
+    [OscillatorType, number, number, number, number][]
+  > = {
     click: [["square", 1800, 900, 0, 0.03]],
     tick: [["triangle", 2600, 2200, 0, 0.018]],
     pop: [["sine", 520, 170, 0, 0.1]],
@@ -61,8 +76,8 @@ export function playSound(name: SoundName = "click", volume = 0.5) {
       ["square", 988, 988, 0, 0.07],
       ["square", 1319, 1319, 0.07, 0.2],
     ],
-  }[name] as [OscillatorType, number, number, number, number][];
-  for (const [wave, from, to, at, length] of notes) {
+  };
+  for (const [wave, from, to, at, length] of pick(sounds, name) ?? []) {
     const start = context.currentTime + at;
     const tone = context.createOscillator();
     const gain = context.createGain();
@@ -154,6 +169,19 @@ export function cleanStyle<T extends object>(style: T | undefined): T {
 }
 
 /**
+ * An address for a link: the web, mail, a phone number, or a place on this
+ * site that starts with / ./ ../ ? or #. Anything else could be a script.
+ */
+export function cleanHref(value: unknown): string | undefined {
+  return typeof value === "string" &&
+    /^(https?:\/\/|mailto:|tel:|\/(?![/\\])|\.\.?\/|[?#])[^\t\n\r]*$/i.test(
+      value,
+    )
+    ? value
+    : undefined;
+}
+
+/**
  * A picture address, or undefined. Allowed: http and https, a path on the
  * same site, a blob made in the page, and png, jpeg, webp, gif or avif data.
  */
@@ -185,8 +213,8 @@ export function motionProps(
   const preset = options && (options.preset ?? "fade");
   const vars: Record<string, string | number> = {};
   if (speed !== undefined) vars["--cu-speed"] = Math.max(0.1, speed);
-  if (options && preset && preset !== "none") {
-    const from = {
+  const from = pick(
+    {
       fade: [0, 0, 1, 0, 0],
       "fade-up": [0, 28, 1, 0, 0],
       "fade-down": [0, -28, 1, 0, 0],
@@ -197,7 +225,11 @@ export function motionProps(
       zoom: [0, 0, 1.14, 0, 18],
       wipe: [0, 0, 1, 0, 0],
       frost: [0, 48, 0.94, 0, 24],
-    }[preset];
+    },
+    preset,
+  );
+  // An unknown name is no entrance, as "none" is.
+  if (options && from) {
     const {
       x = from[0],
       y = from[1],
@@ -232,7 +264,7 @@ export function motionProps(
       ...cleanStyle(vars),
       ...style,
     },
-    "data-enter": preset === "none" ? undefined : preset,
+    "data-enter": from && preset,
     "data-cap-material": material,
     "data-cap-mode": colorMode,
     onClickCapture: sound

@@ -23,6 +23,7 @@ import {
   cleanStyle,
   cleanPaint,
   type CommonProps,
+  pick,
 } from "./motion.js";
 
 const smooth: Record<string, Art> = { ...glyphArt, ...extraArt };
@@ -135,7 +136,7 @@ function AsciiGlyph({
   const id = useId();
   const solid = variant === "ascii-3d";
   const rich = solid || Boolean(charm || accent);
-  const pair = charms[charm ?? "sunset"];
+  const pair = pick(charms, charm) ?? charms.sunset;
   const from = cleanPaint(color) ?? (rich ? pair[0] : "currentColor");
   const to = cleanPaint(accent) ?? pair[1];
   // Bigger icons get a finer grid.

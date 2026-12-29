@@ -1,7 +1,7 @@
 "use client";
 // Capitano Icons: each shape is drawn once on a 24 grid and painted four ways.
 import { useId, type SVGProps } from "react";
-import { cleanStyle, cleanPaint } from "./motion.js";
+import { cleanStyle, cleanPaint, pick } from "./motion.js";
 
 export type CapIconVariant =
   "plain" | "shaded" | "3d" | "duet" | "ascii" | "ascii-3d";
@@ -74,7 +74,7 @@ export function Glyph({
 }: GlyphProps & { art: Art }) {
   const id = useId();
   const rich = variant === "shaded" || variant === "3d";
-  const pair = charms[charm ?? "sunset"];
+  const pair = pick(charms, charm) ?? charms.sunset;
   const from = cleanPaint(color) ?? (rich || charm ? pair[0] : "currentColor");
   const to = cleanPaint(accent) ?? (rich || charm ? pair[1] : "#d14309");
   const paint = rich ? "url(#" + id + ")" : from;

@@ -263,3 +263,30 @@ test("the style reader for Vue and Svelte", () => {
     "width: 3px",
   );
 });
+
+test("a name that no table has does not stop a component", () => {
+  for (const name of names)
+    for (const odd of ["typo", "constructor", "__proto__"])
+      for (const prop of ["enter", "phase", "state", "charm"])
+        if (propsOf(name).includes(prop))
+          render(h(UI[name], { ...fixtures[name], [prop]: odd }));
+  assert.match(
+    render(h(UI.InkPulse, { phase: "__proto__" })),
+    /data-phase="thinking".*Thinking/,
+  );
+  assert.doesNotMatch(render(h(UI.Badge, { enter: "typo" })), /data-enter/);
+  assert.match(render(h(UI.Badge, { enter: "pop" })), /data-enter="pop"/);
+});
+
+test("a huge number does not make a page without end", () => {
+  for (const [name, props] of [
+    ["DialKnob", { ticks: 1e9 }],
+    ["Marquee", { rows: 1e9 }],
+    ["SignalCard", { slices: 1e9 }],
+    ["TickSlider", { bars: 1e9 }],
+    ["WaveSlider", { bars: 1e9 }],
+    ["NeedleField", { cols: 1e9, rows: 1e9 }],
+    ["NumberTicker", { decimals: 1e9 }],
+  ])
+    assert.ok(render(h(UI[name], props)).length < 2e6, name);
+});

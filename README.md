@@ -16,6 +16,7 @@
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
   <a href="#whats-inside">What's inside</a> &nbsp;·&nbsp;
   <a href="#vue-svelte-and-plain-javascript">Vue and Svelte</a> &nbsp;·&nbsp;
+  <a href="#plain-html-and-any-server-language">Plain HTML</a> &nbsp;·&nbsp;
   <a href="THEMING.md">Theming</a> &nbsp;·&nbsp;
   <a href="#development">Development</a>
 </p>
@@ -243,6 +244,53 @@ import { Stack, Grid, Split, Box, Text, Divider, Spacer } from "capitano-ui";
 - `Text` sizes `xl`, `2xl` and `3xl` grow with the container around them.
 
 Spacing is six steps (`xs`, `s`, `m`, `l`, `xl`, `2xl`). Put `data-cap-density="compact"`, `"cozy"` or `"roomy"` on any element to tighten or loosen everything inside it. The same pieces work without React as classes and attributes from `capitano-ui/theme.css`. See [THEMING.md](THEMING.md#layout-and-spacing).
+
+## Plain HTML, and any server language
+
+Every component is also an HTML tag, so it works in a page from Go, PHP, Python, Ruby or a text editor, and next to any framework. There is nothing to build:
+
+```html
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.3/styles.css"
+/>
+<script
+  type="module"
+  src="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.3/elements.js"
+></script>
+
+<form method="post" action="/notes">
+  <cap-text-field label="Title" name="title" required></cap-text-field>
+  <cap-select-menu
+    label="Subject"
+    name="subject"
+    options='[{ "value": "bio", "label": "Biology" }]'
+  ></cap-select-menu>
+  <cap-button type="submit">Save</cap-button>
+</form>
+```
+
+You can also copy `styles.css` and `elements.js` from the package to your own server. They need no other file.
+
+| What        | How                                                                                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tag         | `SelectMenu` is `<cap-select-menu>`, and `CapIcon` is `<cap-icon>`                                                                                                                      |
+| Props       | Attributes: `confirm-label="Yes"`, `max-length="80"`. A bare one is true, and `searchable="false"` is false. Lists and objects are JSON, and a list of words can be `items="Day, Week"` |
+| From script | Properties with the names of the props: `menu.items = [...]`                                                                                                                            |
+| Content     | What is between the tags. `slot="icon"` puts it in the prop of that name                                                                                                                |
+| Lists       | `<p slot="items" data-title="Is it free?">Yes.</p>` adds an entry, for example to `<cap-accordion>`                                                                                     |
+| Events      | `onSelect` is `cap-select`, `onConfirm` is `cap-confirm`. The value is in `event.detail`, as a list when there are several                                                              |
+| Forms       | A `name` is all it takes. The value is sent with the form, and a reset puts it back. `value` and `checked` are where it starts, and as properties what it is now                        |
+| Themes      | `<cap-theme theme="midnight" mode="dark" material="glass">` around it, or the `data-cap-*` attributes                                                                                   |
+
+Good to know:
+
+- `elements.js` has every component in it, about 84 KB (gzip). With a bundler, take only what you use: `import "capitano-ui/elements/select-menu"`. The first one is about 14 KB and the others share most of it.
+- A tag is empty until the script has run. Give the ones that matter some text, such as `<cap-dot-gauge value="81">81%</cap-dot-gauge>`: components that take no content of their own replace it.
+- Tags follow changes to their attributes and their content, so page updates from htmx or your own script work.
+- They work under a strict Content Security Policy, with no inline script or style.
+- The layout pieces need no script and have no tag. Use their [classes](THEMING.md#layout-and-spacing).
+- The parts are drawn in the page and not in a shadow root, so your own CSS reaches them.
 
 ## Vue, Svelte and plain JavaScript
 

@@ -46,6 +46,8 @@ async function bundle(names, from = "index.js") {
 }
 
 const sizes = {
+  "elements.js (everything)": file("elements.js"),
+  "HTML page using Button": await bundle(null, "elements/button.js"),
   "styles.css (everything)": file("styles.css"),
   "theme.css": file("theme.css"),
   "css/base.css": file("css/base.css"),

@@ -126,6 +126,35 @@ const name = ref("");
 
 Content goes in slots or snippets, and `v-model` or `bind:value` works wherever there is a value. In Vue the theme wrapper is called `CapTheme`. Most components run on a small copy of Preact that is part of the package: the first one adds about 9 KB (gzip) and the others share it. With server rendering they are drawn in the browser. The [full guide](https://github.com/bishrulhaq/capitano-ui#vue-svelte-and-plain-javascript) has the details.
 
+## Plain HTML, and any server language
+
+Every component is also an HTML tag, so it works in a page from Go, PHP, Python, Ruby or a text editor, and next to any framework. There is nothing to build:
+
+```html
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.3/styles.css"
+/>
+<script
+  type="module"
+  src="https://cdn.jsdelivr.net/npm/capitano-ui@0.1.0-beta.3/elements.js"
+></script>
+
+<form method="post" action="/notes">
+  <cap-text-field label="Title" name="title" required></cap-text-field>
+  <cap-select-menu
+    label="Subject"
+    name="subject"
+    options='[{ "value": "bio", "label": "Biology" }]'
+  ></cap-select-menu>
+  <cap-button type="submit">Save</cap-button>
+</form>
+```
+
+You can also copy `styles.css` and `elements.js` from the package to your own server. They need no other file.
+
+Attributes are the props (`confirm-label="Yes"`), with lists as JSON. Callbacks are events: `onSelect` is `cap-select`, with the value in `event.detail`. `elements.js` has every component in it, about 84 KB (gzip). With a bundler, take only what you use: `import "capitano-ui/elements/select-menu"`. The [full guide](https://github.com/bishrulhaq/capitano-ui#plain-html-and-any-server-language) has the details.
+
 ## Theming
 
 Five built-in themes, dark and light modes and five surface materials. Set them on any element, or build a theme from one color:

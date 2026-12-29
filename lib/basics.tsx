@@ -13,6 +13,7 @@ import {
 import { ChevronDown } from "./glyphs.js";
 import {
   motionProps,
+  cleanHref,
   cleanSrc,
   type CommonProps,
   type SoundName,
@@ -68,14 +69,16 @@ const buttonSizes = ["s", "m", "l"] as const;
 const buttonTypes = ["button", "submit", "reset"] as const;
 
 /**
- * A plain button. loading keeps its width, shows a moving row of dots and
- * stops clicks until the work is done.
+ * A plain button, or a link that looks like one when it has an href. loading
+ * keeps its width, shows a moving row of dots and stops clicks until the work
+ * is done.
  */
 export function Button({
   children = "Continue",
   variant,
   size,
   type,
+  href,
   icon,
   loading = false,
   disabled = false,
@@ -87,6 +90,8 @@ export function Button({
   variant?: "solid" | "soft" | "outline" | "ghost";
   size?: "s" | "m" | "l";
   type?: "button" | "submit" | "reset";
+  /** Where it leads: https, mail, a phone number, or a path on this site. */
+  href?: string;
   /** Shown before the text. */
   icon?: ReactNode;
   /** Busy state. The button keeps its size and ignores clicks. */
@@ -96,22 +101,22 @@ export function Button({
   full?: boolean;
   onClick?: () => void;
 }) {
-  return (
-    <button
-      {...basicProps("cu-btn", rest, undefined, "click")}
-      type={basicOne(type, buttonTypes, "button")}
-      data-variant={basicOne(variant, buttonVariants, "solid")}
-      data-size={basicOne(size, buttonSizes, "m")}
-      data-full={full ? "" : undefined}
-      disabled={disabled}
-      aria-busy={loading || undefined}
-      aria-disabled={loading || undefined}
-      onClick={(e) => {
-        // Without this a submit button would send its form again.
-        if (loading) e.preventDefault();
-        else onClick?.();
-      }}
-    >
+  const link = cleanHref(href);
+  const look = basicProps("cu-btn", rest, undefined, "click");
+  const shared = {
+    "data-variant": basicOne(variant, buttonVariants, "solid"),
+    "data-size": basicOne(size, buttonSizes, "m"),
+    "data-full": full ? "" : undefined,
+    "aria-busy": loading || undefined,
+    "aria-disabled": loading || (link && disabled) || undefined,
+    onClick: (e: { preventDefault: () => void }) => {
+      // Without this a submit button would send its form again.
+      if (loading) e.preventDefault();
+      else if (!disabled) onClick?.();
+    },
+  };
+  const face = (
+    <>
       <span className="cu-btn-face">
         {icon}
         {children}
@@ -123,6 +128,26 @@ export function Button({
           <i />
         </span>
       )}
+    </>
+  );
+  // A link has no disabled of its own. Without an address it leads nowhere.
+  return link ? (
+    <a
+      {...look}
+      {...shared}
+      role={disabled ? "link" : undefined}
+      href={disabled ? undefined : link}
+    >
+      {face}
+    </a>
+  ) : (
+    <button
+      {...look}
+      type={basicOne(type, buttonTypes, "button")}
+      {...shared}
+      disabled={disabled}
+    >
+      {face}
     </button>
   );
 }
@@ -596,6 +621,8 @@ export type MenuItem = {
   /** Smaller text at the end of the row, such as a shortcut. */
   hint?: string;
   icon?: ReactNode;
+  /** Makes the row a link, to the same places as the href of Button. */
+  href?: string;
   /** Marks a destructive action. */
   danger?: boolean;
   disabled?: boolean;
@@ -643,7 +670,7 @@ export function DropMenu({
   const list = Array.isArray(items) ? items.slice(0, 40) : [];
   const rows = () =>
     Array.from(
-      box.current?.querySelectorAll<HTMLButtonElement>(
+      box.current?.querySelectorAll<HTMLElement>(
         '[role="menuitem"]:not(:disabled)',
       ) ?? [],
     );
@@ -716,7 +743,7 @@ export function DropMenu({
         className="cu-menu-list"
         onKeyDown={(e) => {
           const all = rows();
-          const at = all.indexOf(document.activeElement as HTMLButtonElement);
+          const at = all.indexOf(document.activeElement as HTMLElement);
           let next = -1;
           if (e.key === "ArrowDown") next = (at + 1) % all.length;
           else if (e.key === "ArrowUp") next = at < 1 ? all.length - 1 : at - 1;
@@ -729,7 +756,7 @@ export function DropMenu({
             next = all.indexOf(
               order.find((row) =>
                 (row.textContent ?? "").trim().toLowerCase().startsWith(letter),
-              ) as HTMLButtonElement,
+              ) as HTMLElement,
             );
           }
           if (next < 0 || !all[next]) return;
@@ -739,27 +766,37 @@ export function DropMenu({
           all[next].focus();
         }}
       >
-        {list.map((item, index) => (
-          <button
-            key={index}
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            disabled={item.disabled}
-            data-danger={item.danger ? "" : undefined}
-            data-divide={item.divide ? "" : undefined}
-            onClick={() => {
+        {list.map((item, index) => {
+          const link = item.disabled ? undefined : cleanHref(item.href);
+          const row = {
+            role: "menuitem",
+            tabIndex: -1,
+            "data-danger": item.danger ? "" : undefined,
+            "data-divide": item.divide ? "" : undefined,
+            onClick: () => {
               box.current?.hidePopover();
               button.current?.focus();
               item.onSelect?.();
               onSelect?.(item, index);
-            }}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-            {item.hint && <small>{item.hint}</small>}
-          </button>
-        ))}
+            },
+          };
+          const words = (
+            <>
+              {item.icon}
+              <span>{item.label}</span>
+              {item.hint && <small>{item.hint}</small>}
+            </>
+          );
+          return link ? (
+            <a key={index} href={link} {...row}>
+              {words}
+            </a>
+          ) : (
+            <button key={index} type="button" disabled={item.disabled} {...row}>
+              {words}
+            </button>
+          );
+        })}
       </div>
     </span>
   );

@@ -1,11 +1,13 @@
-// Makes the Vue and Svelte versions of the React components. Runs after the
+// Makes the Vue, Svelte and plain HTML versions of the React components. Runs after the
 // library is built, as the last step of `npm run library`:
 //   1. bundles the small React stand-in (Preact) into package/parts/runtime.js
 //   2. copies the built component files so that they import it, not React
 //   3. reads every component's props from its TypeScript types and writes a
-//      Vue component, a Svelte component and their types from that
-// Nothing is listed by hand here, so a new component or prop shows up in all
-// three frameworks at once.
+//      Vue component, a Svelte component, a custom element and their types
+//      from that
+//   4. bundles the custom elements into one file for a <script> tag
+// Nothing is listed by hand here, so a new component or prop shows up
+// everywhere at once.
 import {
   copyFileSync,
   mkdirSync,
@@ -23,7 +25,8 @@ const root = dirname(fileURLToPath(import.meta.url));
 const pkg = join(root, "package");
 const parts = join(pkg, "parts");
 const svelte = join(pkg, "svelte");
-for (const dir of [parts, svelte]) {
+const elements = join(pkg, "elements");
+for (const dir of [parts, svelte, elements]) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
 }
@@ -59,7 +62,9 @@ writeFileSync(
 // 2. The component files: those that import React, and those that import one
 // of these. The rest have no framework in them and are shared.
 const built = readdirSync(pkg).filter(
-  (name) => name.endsWith(".js") && !["vue.js", "svelte.js"].includes(name),
+  (name) =>
+    name.endsWith(".js") &&
+    !["vue.js", "svelte.js", "elements.js"].includes(name),
 );
 const sources = new Map(
   built.map((name) => [name, readFileSync(join(pkg, name), "utf8")]),
@@ -96,7 +101,12 @@ for (const name of needs)
         return start + (needs.has(from.slice(2)) ? `"${from}"` : `".${from}"`);
       }),
   );
-for (const name of ["attributes.js", "bridge.js", "vue-part.js"])
+for (const name of [
+  "attributes.js",
+  "bridge.js",
+  "element-part.js",
+  "vue-part.js",
+])
   copyFileSync(join(root, "lib/parts", name), join(parts, name));
 for (const name of [
   "Part.svelte",
@@ -160,6 +170,25 @@ function remember(identifier) {
   named.set(name, text);
 }
 
+// What an attribute can say, for the custom elements. The letters are explained
+// at readAttribute in lib/parts/element-part.js.
+function kindsOf(type) {
+  const found = new Set();
+  for (const kind of type.isUnion() ? type.types : [type]) {
+    if (kind.flags & ts.TypeFlags.BooleanLike) found.add("b");
+    else if (kind.flags & ts.TypeFlags.NumberLike) found.add("n");
+    else if (kind.flags & ts.TypeFlags.StringLike) found.add("s");
+    else if (checker.isArrayType(kind) || checker.isTupleType(kind))
+      found.add(
+        checker.getTypeArguments(kind)[0].flags & ts.TypeFlags.StringLike
+          ? "l"
+          : "a",
+      );
+    else found.add("j");
+  }
+  return [...found].sort().join("");
+}
+
 const components = [];
 for (const exported of checker.getExportsOfModule(
   checker.getSymbolAtLocation(entry),
@@ -187,6 +216,9 @@ for (const exported of checker.getExportsOfModule(
     lists: {},
     events: [],
   };
+  const kinds = {};
+  const calls = {};
+  const needs = [];
   const members = [];
   const properties = parameter
     ? checker.getTypeOfSymbolAtLocation(parameter, entry).getProperties()
@@ -201,8 +233,10 @@ for (const exported of checker.getExportsOfModule(
     const type = checker.getNonNullableType(
       checker.getTypeOfSymbolAtLocation(property, entry),
     );
-    if (/^on[A-Z]/.test(key)) spec.events.push(key);
-    else if (text === "ReactNode" || text === "ReactNode[]") {
+    if (/^on[A-Z]/.test(key)) {
+      spec.events.push(key);
+      calls[key] = declaration.type;
+    } else if (text === "ReactNode" || text === "ReactNode[]") {
       if (key === "children" || text === "ReactNode") spec.nodes.push(key);
       if (text === "ReactNode[]") {
         if (key === "children") spec.many.push(key);
@@ -211,8 +245,11 @@ for (const exported of checker.getExportsOfModule(
       if (key !== "children") spec.props.push(key);
     } else {
       spec.props.push(key);
-      const kinds = type.isUnion() ? type.types : [type];
-      if (kinds.some((kind) => kind.flags & ts.TypeFlags.BooleanLike))
+      const letters = kindsOf(type);
+      // Text needs no mention.
+      if (letters !== "s") kinds[key] = letters;
+      const union = type.isUnion() ? type.types : [type];
+      if (union.some((kind) => kind.flags & ts.TypeFlags.BooleanLike))
         spec.flags.push(key);
       if (checker.isArrayType(type)) {
         const [item] = checker.getTypeArguments(type);
@@ -223,6 +260,12 @@ for (const exported of checker.getExportsOfModule(
         if (content.length) spec.lists[key] = content;
       }
     }
+    // A list it cannot do without. The tag waits for it.
+    if (
+      !(property.flags & ts.SymbolFlags.Optional) &&
+      (spec.lists[key] || /^[al]$/.test(kinds[key]))
+    )
+      needs.push(key);
     const about = ts.displayPartsToString(
       property.getDocumentationComment(checker),
     );
@@ -243,7 +286,7 @@ for (const exported of checker.getExportsOfModule(
     );
     if (value) spec.model = [value, "onChange"];
   }
-  components.push({ name, file, spec, members });
+  components.push({ name, file, spec, members, kinds, calls, needs });
 }
 
 const specText = (spec) => JSON.stringify(spec);
@@ -464,6 +507,120 @@ ${components
   .join("\n")}
 `,
 );
+// Custom elements. One file per component, one that has them all for a
+// bundler, and one for a <script> tag. The layout pieces are left out: they
+// are classes and attributes of theme.css, which need no script.
+const forHtml = forSvelte;
+const tagOf = (name) =>
+  "cap-" +
+  name
+    .replace(/^Cap(?=[A-Z])/, "")
+    .replace(/(?<=[a-z])[A-Z]|(?<!^)[A-Z](?=[a-z])/g, "-$&")
+    .toLowerCase();
+const fileOf = (name) => tagOf(name).slice(4);
+for (const { name, file, spec, kinds, needs } of forHtml) {
+  writeFileSync(
+    join(elements, fileOf(name) + ".js"),
+    `// ${note}
+import { capElement } from "../parts/element-part.js";
+import { ${name} } from "../parts/${file}.js";
+capElement("${tagOf(name)}", ${name}, ${specText({ ...spec, kinds, needs })});
+`,
+  );
+  writeFileSync(
+    join(elements, fileOf(name) + ".d.ts"),
+    `// ${note}\nimport "./types.js";\n`,
+  );
+}
+writeFileSync(
+  join(elements, "all.js"),
+  `// ${note}
+import { defineCapitanoElements } from "../element.js";
+${forHtml.map(({ name }) => `import "./${fileOf(name)}.js";`).join("\n")}
+defineCapitanoElements();
+`,
+);
+// What a listener finds in event.detail.
+const detailOf = (node) => {
+  const types = node.parameters.map(({ type }) => write(type));
+  return types.length > 1 ? `[${types.join(", ")}]` : (types[0] ?? "undefined");
+};
+const imported = (text) =>
+  text.replace(
+    new RegExp(
+      `(?<![\\w."'])(${[...named.keys()].join("|")})\\b(?!["'?:])`,
+      "g",
+    ),
+    (_, type) =>
+      "P." +
+      type +
+      (usesContent.some(([other]) => other === type) ? "<HtmlContent>" : ""),
+  );
+writeFileSync(
+  join(elements, "types.d.ts"),
+  `// ${note}
+import type * as P from "../parts/types.js";
+/** Text or a node of the page. */
+export type HtmlContent = string | number | Node;
+/** An element with the props of its component as properties. */
+export type CapElement<Props, Events = {}> = {
+  addEventListener<Name extends keyof Events>(
+    type: Name,
+    listener: (event: CustomEvent<Events[Name]>) => void,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+} & Omit<Props, keyof HTMLElement> &
+  HTMLElement;
+declare global {
+  interface HTMLElementTagNameMap {
+${forHtml
+  .map(({ name, spec, kinds, calls }) => {
+    const events = spec.events.map(
+      (event) =>
+        `"cap-${event
+          .slice(2)
+          .replace(/(?!^)[A-Z]/g, "-$&")
+          .toLowerCase()}": ${imported(detailOf(calls[event]))}`,
+    );
+    const own = spec.events.map((event) => `"${event}"`).join(" | ");
+    const props = `P.${name}Props<HtmlContent>`;
+    const alias =
+      spec.model?.[0] === "initial"
+        ? ` & { ${kinds.initial?.includes("b") ? "checked" : "value"}?: ${props}["initial"] }`
+        : "";
+    return `    "${tagOf(name)}": CapElement<${own ? `Omit<${props}, ${own}>` : props}${alias}${events.length ? `, { ${events.join("; ")} }` : ""}>;`;
+  })
+  .join("\n")}
+  }
+}
+`,
+);
+writeFileSync(
+  join(pkg, "elements.d.ts"),
+  `// ${note}\nexport type { CapElement, HtmlContent } from "./elements/types.js";\n`,
+);
+
+// 4. One file with everything in it, which works from any address.
+const whole = await build({
+  configFile: false,
+  logLevel: "error",
+  root,
+  build: {
+    write: false,
+    minify: true,
+    target: "es2022",
+    lib: { entry: join(elements, "all.js"), formats: ["es"] },
+  },
+});
+const { output } = Array.isArray(whole) ? whole[0] : whole;
+if (output.length !== 1) throw new Error("elements.js has to be one file");
+writeFileSync(
+  join(pkg, "elements.js"),
+  "/*! Contains Preact (https://preactjs.com).\n" +
+    license +
+    "\n*/\n" +
+    output[0].code,
+);
 console.log(
-  `Made ${forVue.length} Vue and ${components.length} Svelte components`,
+  `Made ${forVue.length} Vue and ${components.length} Svelte components and ${forHtml.length} custom elements`,
 );

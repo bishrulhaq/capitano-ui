@@ -1,7 +1,7 @@
 "use client";
 // What an agent is doing: phases, steps and thinking signals.
 import { type ReactNode } from "react";
-import { motionProps, cleanStyle, type CommonProps } from "./motion.js";
+import { motionProps, cleanStyle, pick, type CommonProps } from "./motion.js";
 
 export type AgentPhase =
   | "thinking"
@@ -21,7 +21,7 @@ type ActivityProps = CommonProps & {
 };
 
 function Activity({
-  phase = "thinking",
+  phase: given = "thinking",
   label,
   children,
   color,
@@ -38,6 +38,8 @@ function Activity({
     complete: "Complete",
     error: "Unable to continue",
   };
+  // The phase can come from data. An unknown one is a busy agent.
+  const phase = pick(labels, given) ? given : "thinking";
   const settled =
     phase === "complete" || phase === "waiting" || phase === "error";
   return (
@@ -139,7 +141,7 @@ export function AgentSteps({
   size,
   ...common
 }: ActivityProps & { steps?: [string, string, string] }) {
-  const progress = {
+  const places = {
     thinking: 0,
     pondering: 0,
     researching: 1,
@@ -148,7 +150,8 @@ export function AgentSteps({
     complete: 3,
     waiting: -1,
     error: -1,
-  }[phase];
+  };
+  const progress = pick(places, phase) ?? 0;
   return (
     <div
       {...motionProps(

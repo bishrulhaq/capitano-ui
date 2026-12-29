@@ -11,7 +11,7 @@ import {
 } from "react";
 import { X, Check, Search, ChevronsUpDown, Plus } from "./glyphs.js";
 import { panelProps, quiet, type PanelProps } from "./panel.js";
-import { cleanStyle } from "./motion.js";
+import { cleanHref, cleanStyle } from "./motion.js";
 
 export type ToastMessage = {
   title: string;
@@ -245,6 +245,8 @@ export type Command = {
   group?: string;
   keys?: string;
   icon?: ReactNode;
+  /** Makes the row a link: https, mail, a phone number or a path here. */
+  href?: string;
 };
 
 // Letters must appear in order. Earlier and closer matches rank higher.
@@ -341,8 +343,11 @@ export function CommandMenu({
               e.preventDefault();
               setActive((current + step + found.length) % found.length);
             }
+            // A click, so a row with an address leads there.
             if (e.key === "Enter" && found[current])
-              run(found[current].command);
+              list.current
+                ?.querySelector<HTMLElement>("[aria-selected=true]")
+                ?.click();
             if (e.key === "Escape") setQuery("");
           }}
         />
@@ -353,28 +358,42 @@ export function CommandMenu({
           style={cleanStyle(marker)}
           data-none={!found.length}
         />
-        {found.map(({ command }, i) => (
-          <div key={command.label}>
-            {!query &&
-              command.group &&
-              command.group !== found[i - 1]?.command.group && (
-                <small>{command.group}</small>
-              )}
-            <button
-              type="button"
-              role="option"
-              tabIndex={-1}
-              id={id + i}
-              aria-selected={i === current}
-              onPointerEnter={() => setActive(i)}
-              onClick={() => run(command)}
-            >
+        {found.map(({ command }, i) => {
+          const link = cleanHref(command.href);
+          const row = {
+            role: "option",
+            tabIndex: -1,
+            id: id + i,
+            "aria-selected": i === current,
+            onPointerEnter: () => setActive(i),
+            onClick: () => run(command),
+          };
+          const words = (
+            <>
               {command.icon}
               <span>{command.label}</span>
               {command.keys && <kbd>{command.keys}</kbd>}
-            </button>
-          </div>
-        ))}
+            </>
+          );
+          return (
+            <div key={command.label}>
+              {!query &&
+                command.group &&
+                command.group !== found[i - 1]?.command.group && (
+                  <small>{command.group}</small>
+                )}
+              {link ? (
+                <a href={link} {...row}>
+                  {words}
+                </a>
+              ) : (
+                <button type="button" {...row}>
+                  {words}
+                </button>
+              )}
+            </div>
+          );
+        })}
         {!found.length && <span>{empty}</span>}
       </div>
       <div role="status">
@@ -731,7 +750,7 @@ export function DialKnob({
     else if (a < -135) a = a > -157.5 ? -135 : 135;
     set(min + ((a + 135) / 270) * (max - min));
   };
-  const count = Math.max(8, Math.round(ticks));
+  const count = Math.min(200, Math.max(8, Math.round(ticks)));
   return (
     <div {...panelProps("cu-dial cu-bare", panel)}>
       <div
@@ -804,7 +823,7 @@ const capGlyph: Record<Exclude<CapsuleState, "thinking">, string[]> = {
 const capOrder: CapsuleState[] = ["idle", "thinking", "done", "error"];
 
 export function StatusCapsule({
-  state: given,
+  state,
   labels = {},
   auto = true,
   ...panel
@@ -815,6 +834,8 @@ export function StatusCapsule({
   /** Cycle by itself when no state is given. */
   auto?: boolean;
 }) {
+  // The state can come from data. An unknown one is no state to cycle from.
+  const given = state && (capOrder.includes(state) ? state : "idle");
   const [s, setS] = useState<CapsuleState>(given ?? "thinking");
   useEffect(() => {
     if (given) setS(given);

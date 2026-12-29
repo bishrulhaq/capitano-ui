@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Capitano elements</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/elements.js"></script>
+  </head>
+  <body>
+    <cap-theme theme="midnight" mode="dark">
+      <cap-button
+        id="save"
+        class="wide"
+        variant="soft"
+        aria-label="Save it"
+        data-id="7"
+        ><i slot="icon" class="icon"></i
+        ><span class="word">Save</span></cap-button
+      >
+      <cap-button id="gone" hidden>Gone</cap-button>
+      <cap-icon name="search"></cap-icon>
+      <cap-badge id="early" dot>New</cap-badge>
+
+      <form id="form">
+        <cap-text-field
+          id="email"
+          label="Email"
+          name="email"
+          type="email"
+          value="ann@example.test"
+          maxlength="80"
+          required
+        ></cap-text-field>
+        <cap-text-field label="Note" name="note" rows="2"></cap-text-field>
+        <cap-checkbox
+          id="news"
+          label="News"
+          name="news"
+          value="yes"
+          checked
+        ></cap-checkbox>
+        <cap-radio-group
+          id="plan"
+          label="Plan"
+          name="plan"
+          value="pro"
+          options='[{"value":"free","label":"Free"},{"value":"pro","label":"Pro"}]'
+        ></cap-radio-group>
+        <cap-select-menu
+          id="fruit"
+          label="Fruit"
+          name="fruit"
+          value="pear"
+          searchable="false"
+          options='[{"value":"pear","label":"Pear"},{"value":"fig","label":"Fig"}]'
+        ></cap-select-menu>
+        <cap-morph-switch
+          id="sound"
+          label="Sound"
+          name="sound"
+          checked
+        ></cap-morph-switch>
+        <cap-wave-slider
+          id="level"
+          label="Level"
+          name="level"
+          value="40"
+        ></cap-wave-slider>
+        <button>Send</button>
+      </form>
+
+      <cap-drop-menu
+        id="menu"
+        label="More"
+        items='[{"label":"Copy","hint":"C"},{"label":"Delete","danger":true}]'
+        >Shown until the script runs</cap-drop-menu
+      >
+      <cap-drop-menu
+        id="links"
+        label="Go to"
+        items='[{"label":"Notes","href":"#notes"},{"label":"Bad","href":"javascript:ran=1"},{"label":"Off","href":"#off","disabled":true}]'
+      ></cap-drop-menu>
+      <cap-button id="go" href="#went">Go</cap-button>
+      <cap-button id="stay" href="#never" disabled>Stay</cap-button>
+      <cap-command-menu
+        id="find"
+        commands='[{"label":"Home","href":"#home"},{"label":"Sign out"}]'
+      ></cap-command-menu>
+      <cap-sliding-tabs id="tabs" items="Day, Week, Month"></cap-sliding-tabs>
+      <cap-accordion id="faq">
+        <p slot="items" data-title="First">One</p>
+        <p slot="items" data-title="Second" class="answer">Two</p>
+      </cap-accordion>
+      <cap-marquee id="ribbon">
+        <b slot="items" class="lap" id="lap-one">One</b>
+        <b slot="items" class="lap">Two</b>
+      </cap-marquee>
+      <cap-scroll-reveal id="reveal">
+        <p>One</p>
+        <p>Two</p>
+      </cap-scroll-reveal>
+      <cap-modal
+        id="ask"
+        trigger="Delete"
+        title="Delete it?"
+        text=""
+        confirm-label="Yes, delete"
+      >
+        <button type="button" id="inside">Inside</button>
+      </cap-modal>
+      <cap-button id="swap"><b>Old</b></cap-button>
+      <cap-button
+        id="hostile"
+        color="red;background:url(https://evil.example/x)"
+        enter='{"bad'
+        >&lt;img src=x onerror="ran=1"&gt;</cap-button
+      >
+    </cap-theme>
+  </body>
+</html>

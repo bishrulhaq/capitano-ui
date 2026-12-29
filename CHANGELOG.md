@@ -2,10 +2,20 @@
 
 What changed in each version of `capitano-ui`. While it is in beta, names and props can still change between versions.
 
-## Unreleased
+## 0.1.0-beta.3 (2026-12-29)
+
+### Added
+
+- Every component as an HTML tag, from `capitano-ui/elements`: `<cap-button>`, `<cap-select-menu>`, `<cap-modal>` and so on. They work with any framework or server language, take part in forms, and need no build step. `elements.js` is one file for a `<script>` tag, and `capitano-ui/elements/button` is a single component for a bundler.
+- `Button` takes an `href`, and so do the items of `DropMenu` and the commands of `CommandMenu`. Only web, mail and phone addresses and paths on the same site are let through.
+- `--cap-edge`, `--cap-sheen`, `--cap-fill` and `--cap-frost` set the line, the highlight, the fill and the blur of the everyday controls, for a design without outlines.
 
 ### Fixed
 
+- `Button` no longer has a thin dark line along the top and a light one along the bottom.
+- An unknown name in `enter`, `phase`, `state`, `charm` or `sound`, such as one from data, no longer stops the component.
+- A huge number in `ticks`, `bars`, `rows`, `cols`, `slices` or `decimals` no longer freezes or breaks the page.
+- `ScrollReveal` no longer reports an error when it is taken away while it is starting.
 - `PromptBox`, `ToolCall`, `CipherText`, `ScrollReveal` and `DropMenu` follow a speed, a time or an `align` that changes while they are running or open.
 
 ### Changed

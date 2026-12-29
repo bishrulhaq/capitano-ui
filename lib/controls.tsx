@@ -31,12 +31,14 @@ function Bars({
   initial = 58,
   onChange,
   wave,
-  bars = 40,
+  bars: wanted = 40,
   peak = 51,
   color,
   ...common
 }: SliderProps & { wave: boolean }) {
   const [value, set] = useInitial(Math.max(0, Math.min(100, initial)));
+  // The number can come from data, and a huge one would stop the page.
+  const bars = Math.min(200, wanted);
   return (
     <label
       {...motionProps(
